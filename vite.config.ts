@@ -1,3 +1,4 @@
+import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
 const tauriDevHostKey = "TAURI_DEV_HOST";
@@ -10,6 +11,7 @@ const vitePort = Number(process.env[vitePortKey] ?? "1420");
 const viteHmrPort = Number(process.env[viteHmrPortKey] ?? "1422");
 
 const viteConfig = defineConfig({
+  plugins: [react()],
   clearScreen: false,
   server: {
     host: host || desktopHost || false,
