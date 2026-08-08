@@ -1,2 +1,5 @@
 allowBuilds:
   esbuild: true
+
+# The shared workspace lives on exFAT, so pnpm cannot create its usual symlink graph.
+nodeLinker: hoisted

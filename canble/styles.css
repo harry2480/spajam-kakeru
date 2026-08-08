@@ -1,0 +1,1212 @@
+/* ============================================================
+   無理でしょ — プロトタイプ
+   ★ デザイン方針（design/design-principles.md からの全面的な逸脱・拓男承認済み）
+
+   通常のワークスペース原則（白地・グロー禁止・影禁止）は今回だけ外す。
+   賭けが起きている場であることを見た目で言い切るため、
+   「競馬場・ブックメーカーの電光オッズボード」を軸に、カジノの緑と金を差す。
+
+   - 地：深夜の黒 × カジノテーブルのフェルト緑
+   - 数字：アンバーのLED発光。ここだけが光る主役
+   - やる＝緑 / 無理でしょ＝赤（意味を持つ色分け）
+   - 金の細線と、LEDドットのマトリクスで「掲示板」の質感を作る
+   - 原則から残したもの：角0（掲示板は角が立っている）、8pxスケール、タイポの階層
+   ============================================================ */
+
+:root{
+  /* 地・面 */
+  --night:#0A0A0B;        /* 会場の暗がり */
+  --board:#111214;        /* 掲示板の地 */
+  --felt:#0B3D2E;         /* テーブルのフェルト緑 */
+  --felt-deep:#072720;
+  --felt-line:#14563F;
+
+  /* 線・文字 */
+  --gold:#C9A227;
+  --gold-dim:#6E5A18;
+  --chalk:#EDEAE3;
+  --dust:#8C8778;         /* 補助文字 */
+
+  /* 意味を持つ色 */
+  --amber:#FFB100;        /* オッズのLED */
+  --win:#00C853;          /* やる */
+  --lose:#FF1744;         /* 無理でしょ */
+
+  /* スペース（8pxベース。ここは原則を残す） */
+  --s-1:4px; --s-2:8px; --s-3:16px; --s-4:24px;
+  --s-5:32px; --s-6:48px; --s-7:64px; --s-8:96px;
+
+  --line:1.5px solid var(--gold-dim);
+
+  /* 端末の表示領域の高さ（端末780px − タブバー56px）。
+     可変長の卓で、照明の反復単位と上下レールの弧を決める基準にする */
+  --screen-h:724px;
+
+  /* 目標カードの左右の余白。上げるほど札が狭くなり、外側に小物のレーンができる */
+  --card-inset:30px;
+
+  /* 賭札の角。丸めるのは賭場の中だけで、端末フレームや他画面は角0のまま。
+     「角0」の原則から外すのはここだけなので、値はトークンに寄せておく */
+  --card-radius:14px;  /* 札そのもの */
+  --ctrl-radius:8px;   /* 札の中の賭けボタン・日誌ボタン */
+  --bar-radius:3px;    /* 支持率バー。高さ6pxなので3pxで半円になる */
+}
+
+*{ box-sizing:border-box; }
+html,body{ margin:0; padding:0; }
+
+body{
+  background:var(--night);
+  color:var(--chalk);
+  font-family:"Zen Kaku Gothic New","Inter";
+  line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+  /* 会場の照明。中央だけ明るい */
+  background-image:radial-gradient(ellipse 80% 60% at 50% 0%, #1A1A1D 0%, var(--night) 70%);
+  background-attachment:fixed;
+}
+
+.svg-defs{ position:absolute; width:0; height:0; }
+button{ font:inherit; color:inherit; cursor:pointer; }
+
+/* LEDドットのマトリクス。掲示板の面に薄く敷く */
+.led-grid{
+  background-image:radial-gradient(rgba(255,255,255,.06) 1px, transparent 1px);
+  background-size:4px 4px;
+}
+
+/* ---------- ステージ ---------- */
+.stage{ max-width:1180px; margin:0 auto; padding:var(--s-6) var(--s-4) var(--s-8); }
+
+.stage__head{
+  display:flex; justify-content:space-between; align-items:flex-end; gap:var(--s-4);
+  border-bottom:var(--line); padding-bottom:var(--s-3); margin-bottom:var(--s-6);
+  flex-wrap:wrap;
+}
+/* ネオンサイン。ここは思い切り光らせる */
+.wordmark{
+  font-family:"Inter","Zen Kaku Gothic New";
+  font-size:56px; font-weight:700; line-height:1.1; letter-spacing:-0.02em;
+  margin:0; color:#fff;
+  text-shadow:
+    0 0 4px rgba(255,23,68,.9),
+    0 0 18px rgba(255,23,68,.7),
+    0 0 42px rgba(255,23,68,.45);
+}
+.tagline{ margin:var(--s-2) 0 0; font-size:16px; color:var(--dust); }
+.stamp{
+  font-family:"Inter"; font-size:12px; letter-spacing:0.12em;
+  margin:0; color:var(--gold);
+}
+
+.stage__body{
+  display:grid; grid-template-columns:auto 1fr; gap:var(--s-6);
+  align-items:start;
+}
+
+/* ---------- 端末フレーム ---------- */
+.phone{
+  width:390px; height:780px;
+  border:2px solid var(--gold-dim);
+  background:var(--board);
+  display:flex; flex-direction:column;
+  position:relative; overflow:hidden;
+  box-shadow:0 0 0 1px rgba(0,0,0,.6), 0 24px 60px rgba(0,0,0,.7);
+}
+.phone__screen{
+  flex:1; min-height:0; overflow-y:auto; position:relative;
+  background:var(--board);
+}
+
+.view{ display:none; min-height:100%; position:relative; }
+.view.is-on{ display:block; }
+.view__pad{ padding:var(--s-5) var(--s-4); position:relative; z-index:1; }
+.view__center{
+  min-height:calc(780px - 56px - var(--s-8));
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  text-align:center; gap:var(--s-3);
+}
+
+/* ============================================================
+   ホーム画面 — 店の入口。ロゴを主役に、5パターンの装飾を出し分ける
+   [data-home="neon|plate|marquee|fan|vault"] で切替。
+   地の装飾は .home__deco（コンテンツより奥・pointer-events:none）、
+   ロゴ・タグ・実績・導線は .home__body（手前）に分離する。
+   ============================================================ */
+.view--home{ background:var(--night); position:relative; overflow:hidden; }
+.view--home.is-on{ display:flex; flex-direction:column; }
+.home__deco{ position:absolute; inset:0; z-index:0; pointer-events:none; overflow:hidden; }
+.home__body{
+  position:relative; z-index:1; flex:1; min-height:100%;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  text-align:center; padding:var(--s-6) var(--s-4);
+}
+.home__est{ font-family:"Inter"; font-size:11px; letter-spacing:.24em; color:var(--gold-dim); margin:0 0 var(--s-3); }
+.home__logo{ margin:0 0 var(--s-2); }
+.home__logo span{
+  display:inline-block; font-family:"Inter"; font-size:60px; font-weight:700;
+  letter-spacing:-0.02em; line-height:1; color:#fff;
+}
+.home__tag{ font-size:14px; color:var(--dust); margin:0 0 var(--s-5); }
+.home__stats{ display:flex; gap:var(--s-5); margin:0 0 var(--s-5); }
+.home__stats div{ display:flex; flex-direction:column; align-items:center; gap:2px; }
+.home__stats b{ font-family:"Inter"; font-size:22px; font-weight:700; color:var(--amber); font-variant-numeric:tabular-nums; }
+.home__stats span{ font-size:10px; color:var(--dust); letter-spacing:.04em; }
+.home__body .btn{ width:260px; max-width:82%; }
+
+/* 各装飾パーツは既定で消しておき、パターンごとに個別へ opacity:1 を与える */
+.home__rays, .home__arch, .home__bulbs, .home__suits, .home__fan, .home__chips{ opacity:0; }
+
+/* --- A: neon（ネオンサイン） --- 光の放射＋強い発光のロゴ */
+.home__rays{
+  position:absolute; left:50%; top:34%; width:560px; height:560px;
+  transform:translate(-50%,-50%);
+  background:repeating-conic-gradient(rgba(255,177,0,.14) 0deg 3deg, transparent 3deg 15deg);
+  border-radius:50%;
+}
+[data-home="neon"] .home__rays{ opacity:1; animation:homeSpin 60s linear infinite; }
+[data-home="neon"] .home__logo span{
+  color:#fff;
+  text-shadow:
+    0 0 4px rgba(255,23,68,.95), 0 0 18px rgba(255,23,68,.75),
+    0 0 46px rgba(255,23,68,.45), 0 0 90px rgba(255,177,0,.25);
+  animation:neonFlicker 4.2s ease-in-out infinite;
+}
+[data-home="neon"] .home__suits{ opacity:.8; color:var(--lose); filter:drop-shadow(0 0 6px rgba(255,23,68,.6)); }
+@keyframes homeSpin{ to{ transform:translate(-50%,-50%) rotate(360deg); } }
+@keyframes neonFlicker{
+  0%,19%,21%,55%,57%,100%{ opacity:1; }
+  20%,56%{ opacity:.82; }
+}
+
+/* --- B: plate（金属彫刻） --- ロゴを金属プレートに刻む重厚な入口 */
+[data-home="plate"] .home__arch{
+  opacity:1; position:absolute; left:50%; top:16%; width:300px; height:300px;
+  transform:translateX(-50%);
+  border:3px solid var(--gold-dim);
+  background:
+    linear-gradient(160deg, rgba(201,162,39,.14), transparent 55%),
+    radial-gradient(ellipse 90% 60% at 50% 20%, rgba(255,255,255,.05), transparent 70%);
+  box-shadow:inset 0 0 0 6px rgba(0,0,0,.4), inset 0 2px 0 rgba(255,255,255,.08);
+}
+[data-home="plate"] .home__logo span{
+  color:transparent;
+  background:linear-gradient(180deg, #8C7A2E 0%, #F0C33C 46%, #6E5A18 100%);
+  -webkit-background-clip:text; background-clip:text;
+  filter:drop-shadow(0 1px 0 rgba(255,255,255,.25)) drop-shadow(0 2px 2px rgba(0,0,0,.85));
+}
+[data-home="plate"] .home__suits{ opacity:.55; color:var(--gold-dim); }
+
+/* --- C: marquee（電飾看板） --- 縁を電球が点滅する劇場サイン */
+.home__bulbs{ position:absolute; inset:8% 6%; }
+.home__bulbs i{
+  position:absolute; width:8px; height:8px; border-radius:50%;
+  background:var(--amber); box-shadow:0 0 8px var(--amber), 0 0 2px #fff;
+}
+.home__bulbs i:nth-child(1){ left:0%;   top:0%; }
+.home__bulbs i:nth-child(2){ left:25%;  top:0%; }
+.home__bulbs i:nth-child(3){ left:50%;  top:0%; }
+.home__bulbs i:nth-child(4){ left:75%;  top:0%; }
+.home__bulbs i:nth-child(5){ left:100%; top:0%; }
+.home__bulbs i:nth-child(6){ left:100%; top:33%; }
+.home__bulbs i:nth-child(7){ left:100%; top:66%; }
+.home__bulbs i:nth-child(8){ left:100%; top:100%; }
+.home__bulbs i:nth-child(9){ left:75%;  top:100%; }
+.home__bulbs i:nth-child(10){ left:50%; top:100%; }
+.home__bulbs i:nth-child(11){ left:25%; top:100%; }
+.home__bulbs i:nth-child(12){ left:0%;  top:100%; }
+.home__bulbs i:nth-child(13){ left:0%;  top:66%; }
+.home__bulbs i:nth-child(14){ left:0%;  top:33%; }
+.home__bulbs i:nth-child(15){ left:50%; top:0%; transform:translateY(-14px); }
+.home__bulbs i:nth-child(16){ left:50%; top:100%; transform:translateY(14px); }
+[data-home="marquee"] .home__bulbs{ opacity:1; }
+[data-home="marquee"] .home__bulbs i{ animation:bulbBlink 1.4s infinite; }
+[data-home="marquee"] .home__bulbs i:nth-child(3n){ animation-delay:.25s; }
+[data-home="marquee"] .home__bulbs i:nth-child(3n+1){ animation-delay:.5s; }
+@keyframes bulbBlink{ 0%,100%{ opacity:1; } 50%{ opacity:.2; } }
+[data-home="marquee"] .home__logo span{
+  color:#fff;
+  text-shadow:0 0 6px rgba(255,255,255,.85), 0 0 22px rgba(255,177,0,.7);
+}
+[data-home="marquee"] .home__suits{ opacity:.7; color:var(--amber); }
+
+/* --- D: fan（カード扇） --- トランプを扇形に広げる
+   ロゴ下の帯（タグライン＋実績3数字）とCTAボタンの手前は空けておく必要がある。
+   その帯の高さぶん、扇の軸をボタン下の余白へ落とし、カード自体も一回り縮めて
+   「賭場へ入る」ボタン下の狭い余白の中に収める（コンテンツの手前を装飾で塞がない）。 */
+.home__fan{ position:absolute; left:50%; bottom:6%; }
+.home__fan i{
+  position:absolute; left:-21px; top:-36px; width:42px; height:73px;
+  border:1.5px solid rgba(237,234,227,.55); border-radius:4px;
+  background:linear-gradient(160deg, rgba(201,162,39,.16), rgba(0,0,0,.4) 60%), var(--felt);
+  transform-origin:50% 91px;
+  box-shadow:0 6px 10px rgba(0,0,0,.5);
+}
+.home__fan i:nth-child(1){ transform:rotate(-32deg); }
+.home__fan i:nth-child(2){ transform:rotate(-16deg); }
+.home__fan i:nth-child(3){ transform:rotate(0deg); }
+.home__fan i:nth-child(4){ transform:rotate(16deg); }
+.home__fan i:nth-child(5){ transform:rotate(32deg); }
+[data-home="fan"] .home__fan{ opacity:1; }
+[data-home="fan"] .home__suits{ opacity:.7; color:var(--gold); }
+[data-home="fan"] .home__logo span{
+  color:#fff;
+  text-shadow:0 0 8px rgba(0,0,0,.9), 0 4px 18px rgba(0,0,0,.7);
+}
+
+/* --- E: vault（金庫扉） --- 円形の重厚な入口、ボルトを周囲に配置 */
+[data-home="vault"] .home__arch{
+  opacity:1; position:absolute; left:50%; top:18%; width:320px; height:320px;
+  transform:translateX(-50%); border-radius:50%;
+  border:8px solid #1E1B10;
+  background:
+    repeating-conic-gradient(rgba(255,255,255,.04) 0deg 2deg, transparent 2deg 10deg),
+    radial-gradient(circle at 50% 40%, rgba(201,162,39,.14), transparent 65%);
+  box-shadow:inset 0 0 0 3px var(--gold-dim), inset 0 0 26px rgba(0,0,0,.8), 0 0 0 2px rgba(0,0,0,.6);
+}
+.home__chips{ position:absolute; left:50%; top:18%; width:320px; height:320px; transform:translateX(-50%); }
+.home__chips i{
+  position:absolute; width:14px; height:14px; border-radius:50%;
+  background:radial-gradient(circle at 35% 30%, #F0C33C, #6E5A18 70%);
+  box-shadow:inset 0 0 0 2px rgba(0,0,0,.5), 0 2px 3px rgba(0,0,0,.6);
+}
+.home__chips i:nth-child(1){ left:calc(50% - 7px); top:-7px; }
+.home__chips i:nth-child(2){ left:-7px; top:calc(50% - 7px); }
+.home__chips i:nth-child(3){ right:-7px; top:calc(50% - 7px); }
+[data-home="vault"] .home__chips{ opacity:1; }
+[data-home="vault"] .home__logo span{
+  color:transparent;
+  background:linear-gradient(180deg, #F0C33C, #6E5A18);
+  -webkit-background-clip:text; background-clip:text;
+  filter:drop-shadow(0 2px 2px rgba(0,0,0,.85));
+}
+
+/* ---------- タイポ ---------- */
+.h-2{ font-size:32px; line-height:1.1; letter-spacing:-0.01em; font-weight:700; margin:0 0 var(--s-3); }
+.h-3{ font-size:20px; line-height:1.1; font-weight:700; margin:0; color:var(--gold); }
+.muted{ font-size:14px; color:var(--dust); margin:0 0 var(--s-3); }
+.note{ font-size:12px; color:var(--dust); margin:var(--s-3) 0 0; }
+.step{
+  font-family:"Inter"; font-size:12px; letter-spacing:0.16em;
+  margin:0 0 var(--s-2); color:var(--gold);
+}
+
+/* ---------- ボタン ---------- */
+.btn{
+  display:block; width:100%;
+  border:1.5px solid var(--gold); border-radius:0; background:transparent;
+  padding:var(--s-3); font-size:16px; font-weight:700; text-align:center;
+  color:var(--gold); letter-spacing:0.04em;
+  margin-top:var(--s-4);
+}
+.btn--fill{
+  background:linear-gradient(180deg,#F0C33C,#C9A227);
+  color:#1A1405; border-color:#F0C33C;
+  box-shadow:0 0 24px rgba(201,162,39,.35);
+}
+.btn:active{ transform:translate(1px,1px); }
+
+/* ---------- 入力 ---------- */
+.field{ display:block; margin-bottom:var(--s-4); }
+.field__label{
+  display:block; font-size:12px; letter-spacing:0.08em;
+  margin-bottom:var(--s-2); color:var(--gold);
+}
+textarea, select{
+  width:100%; font:inherit; font-size:16px; color:var(--chalk);
+  background:#0A0A0B; border:1.5px solid var(--gold-dim); border-radius:0;
+  padding:var(--s-2) var(--s-3); resize:none;
+}
+textarea::placeholder{ color:#5A5750; }
+textarea:focus, select:focus{ outline:2px solid var(--amber); outline-offset:1px; }
+select option{ background:#0A0A0B; color:var(--chalk); }
+
+.chips{ display:flex; flex-wrap:wrap; gap:var(--s-2); margin:calc(var(--s-4) * -1 + var(--s-2)) 0 var(--s-4); }
+.chip{
+  border:1.5px solid var(--gold-dim); background:transparent; color:var(--dust);
+  padding:var(--s-2); font-size:12px;      /* タップ領域を確保 */
+}
+.chip--bad{ border-color:var(--lose); color:var(--lose); }
+
+/* ---------- 審査結果 ---------- */
+.verdict{
+  font-family:"Inter","Zen Kaku Gothic New";
+  font-size:48px; font-weight:700; line-height:1.1; margin:0 0 var(--s-3);
+}
+.verdict--reject{ color:var(--lose); text-shadow:0 0 20px rgba(255,23,68,.6); }
+.verdict--accept{ color:var(--win); text-shadow:0 0 20px rgba(0,200,83,.5); }
+
+.quote{
+  margin:0 0 var(--s-4); padding:var(--s-3);
+  border-left:6px solid var(--gold); background:#0A0A0B;
+  font-size:20px; font-weight:500; color:var(--chalk);
+}
+.reason{ font-size:16px; margin:0 0 var(--s-3); font-weight:500; }
+
+.kv{ display:flex; gap:var(--s-3); border-top:1.5px solid #2A2A2C; padding:var(--s-2) 0; }
+/* 「求められている証拠」(9字) が96px幅に収まらず「証」だけ孤立して折返していた
+   （judge画面を実データで開いて発覚）。実データの最長ラベルが1行で収まる幅へ広げる */
+.kv__k{ flex:0 0 132px; font-size:12px; color:var(--dust); }
+.kv__v{ flex:1; font-size:14px; font-weight:500; }
+
+.dots i{ animation:blink 1.2s infinite; }
+.dots i:nth-child(2){ animation-delay:.2s; }
+.dots i:nth-child(3){ animation-delay:.4s; }
+@keyframes blink{ 0%,60%,100%{opacity:.2} 30%{opacity:1} }
+
+/* ============================================================
+   オッズ画面 — 電光掲示板
+   ============================================================ */
+.view--odds.is-on{ display:flex; }
+.view--odds{ background:#000; }
+.view--odds .view__pad{ flex:1; display:flex; flex-direction:column; padding-top:var(--s-4); }
+/* 以前は #odds-judge を margin-top:auto で下端へ沈めていたが、
+   日誌が下に付いたことで投稿ボタンが画面外へ押し出されていた。
+   1日1回しか書けない機能が見えないのは致命的なので、下寄せをやめる。
+
+   ふだんは 日誌 → 証拠を出す の順（毎日使う日誌を優先）。
+   締切が来たら証拠提出が最優先になるので、order で順序を入れ替える */
+.view--odds .journal{ order:1; }
+.view--odds #odds-judge{ order:2; }
+.view--odds.is-due #odds-judge{ order:0; }
+
+/* 掲示板の上端。LIVEランプと銘板 */
+.odds__top{
+  display:flex; justify-content:space-between; align-items:center;
+  border-bottom:1.5px solid var(--gold-dim); padding-bottom:var(--s-2);
+  margin-bottom:var(--s-4);
+}
+.odds__plate{
+  font-family:"Inter"; font-size:12px; letter-spacing:0.24em; color:var(--gold);
+}
+.live{ display:flex; align-items:center; gap:var(--s-1); font-family:"Inter"; font-size:12px; letter-spacing:0.12em; color:var(--lose); }
+.live::before{
+  content:""; width:8px; height:8px; background:var(--lose);
+  border-radius:50%; box-shadow:0 0 8px var(--lose);
+  animation:pulse 1.4s infinite;
+}
+@keyframes pulse{ 0%,100%{opacity:1} 50%{opacity:.25} }
+
+.odds__label{ font-size:16px; font-weight:700; margin:0 0 var(--s-4); color:var(--chalk); }
+
+.odds__figure{ display:flex; align-items:baseline; gap:var(--s-2); }
+.odds__num{
+  font-family:"Inter"; font-size:112px; font-weight:700;
+  line-height:0.9; letter-spacing:-0.04em;
+  font-variant-numeric:tabular-nums;
+  color:var(--amber);
+  text-shadow:0 0 6px rgba(255,177,0,.9), 0 0 28px rgba(255,177,0,.55), 0 0 64px rgba(255,177,0,.25);
+}
+.odds__unit{ font-size:24px; font-weight:700; color:var(--amber); }
+
+/* 更新の瞬間に一度だけ強く光らせる */
+.odds__figure.is-flash .odds__num{ animation:flash .55s ease-out; }
+@keyframes flash{
+  0%{ color:#fff; text-shadow:0 0 12px #fff, 0 0 48px rgba(255,255,255,.8), 0 0 90px rgba(255,177,0,.7); }
+  100%{ color:var(--amber); }
+}
+
+/* 前回からの動き。上がる＝もっと疑われた */
+.odds__delta{
+  font-family:"Inter"; font-size:14px; font-weight:700;
+  margin:var(--s-2) 0 0; min-height:22px; letter-spacing:0.04em;
+}
+.odds__delta.up{ color:var(--lose); }
+.odds__delta.down{ color:var(--win); }
+
+.odds__doubt{ font-size:20px; margin:var(--s-4) 0 var(--s-3); color:var(--chalk); }
+.odds__doubt b{ color:var(--lose); font-family:"Inter"; font-size:24px; text-shadow:0 0 12px rgba(255,23,68,.6); }
+
+/* 賭けの分布バー。緑＝やる／赤＝無理でしょ */
+.odds__bar{ height:14px; border:1.5px solid var(--gold-dim); background:var(--lose); }
+.odds__bar-do{ height:100%; background:var(--win); transition:width .6s ease; }
+
+.odds__time{ font-size:14px; color:var(--dust); margin:var(--s-3) 0 0; }
+.odds__time b{ color:var(--amber); font-family:"Inter"; }
+
+.rule{ border:0; border-top:1.5px solid #2A2A2C; margin:var(--s-4) 0 var(--s-2); }
+.odds__whisper{ font-size:12px; color:var(--dust); margin:0; }
+
+/* ---------- 日誌（自分の1日1回コメント） ---------- */
+.journal{ margin-top:var(--s-5); border-top:1.5px solid #2A2A2C; padding-top:var(--s-3); }
+.journal__head{ display:flex; justify-content:space-between; align-items:baseline; margin-bottom:var(--s-2); }
+.journal__cap{ font-size:12px; letter-spacing:0.12em; color:var(--gold); }
+.journal__day{ font-family:"Inter"; font-size:12px; color:var(--dust); }
+
+#journal-compose textarea{
+  width:100%; font:inherit; font-size:14px; color:var(--chalk);
+  background:#0A0A0B; border:1.5px solid var(--gold-dim); border-radius:0;
+  padding:var(--s-2); resize:none; margin-bottom:var(--s-2);
+}
+#journal-compose textarea:focus{ outline:2px solid var(--amber); outline-offset:1px; }
+#journal-compose .btn{ margin-top:0; }
+
+.journal__posted{
+  font-size:13px; color:var(--gold); border:1.5px dashed var(--gold-dim);
+  padding:var(--s-2) var(--s-3); margin:0 0 var(--s-3);
+}
+
+/* 過去ログは畳んでおく。日数が増えても投稿欄が下へ押し出されない */
+.journal__past{ margin-top:var(--s-3); }
+.journal__past[hidden]{ display:none; }
+.journal__past summary{
+  font-size:12px; color:var(--dust); cursor:pointer;
+  display:flex; align-items:center; gap:var(--s-2); min-height:24px;
+}
+.journal__past summary b{ font-family:"Inter"; color:var(--gold); }
+
+.journal__log{ list-style:none; margin:var(--s-2) 0 0; padding:0; }
+.journal__entry{ border-top:1.5px solid #2A2A2C; padding:var(--s-2) 0; }
+.journal__entry-day{ font-family:"Inter"; font-size:11px; color:var(--gold-dim); }
+.journal__entry-text{ font-size:14px; margin:var(--s-1) 0; color:var(--chalk); }
+.journal__entry-reactions{ font-size:12px; color:var(--dust); margin:0; min-height:1em; }
+.journal__empty{ font-size:12px; color:var(--dust); padding:var(--s-2) 0; }
+
+/* ============================================================
+   賭場 — カジノテーブル
+   ============================================================ */
+/* 卓の外側は会場の暗がり。フェルトは卓のレイヤーが持つ */
+.view--floor{ background:#070603; }
+
+/* ------------------------------------------------------------
+   ポーカーテーブルの面
+   色は足さず、明暗とテクスチャだけで「ラシャ張りの卓」に見せる。
+   賭場セクション全体へ absolute で敷き、カードが増えてセクションが伸びれば
+   卓も同じぶんだけ伸びる。背景自身はレイアウトを押さない。
+   ------------------------------------------------------------ */
+.floor__table{
+  position:absolute; inset:0; z-index:0;
+  pointer-events:none;
+}
+/* 前後比較用。off にすると卓の演出を全部外して、元の無地のフェルトに戻る */
+[data-table="off"] .floor__table{ display:none; }
+[data-table="off"].view--floor{ background:var(--felt); }
+/* 内側で overflow を切る。ここから先の楕円は画面外へ大きくはみ出させてよい
+   （はみ出しをここで止めないと端末に横スクロールが出る） */
+.table__inner{
+  position:absolute; left:0; right:0; top:55px; bottom:0;
+  overflow:hidden;
+}
+
+/* --- ラシャ面：照明・周辺減光・織り目 --- */
+.table__felt{
+  position:absolute; inset:0;
+  background:
+    /* 卓上のスポット。中央やや上に強く落とす */
+    radial-gradient(ellipse 68% 34% at 50% 30%, rgba(255,255,255,.15), transparent 72%),
+    /* 縁へ向かう暗がり。卓の丸みを作る */
+    radial-gradient(ellipse 88% 58% at 50% 36%, transparent 42%, rgba(0,0,0,.62) 100%),
+    /* ラシャの織り目 */
+    repeating-linear-gradient(45deg,  rgba(0,0,0,.06) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(-45deg, rgba(255,255,255,.03) 0 1px, transparent 1px 3px),
+    var(--felt);
+  /* 長い卓でも照明が間延びしないよう、一画面単位で緩く反復する */
+  background-size:
+    100% var(--screen-h), 100% var(--screen-h),
+    3px 3px, 3px 3px, auto;
+  background-repeat:repeat-y, repeat-y, repeat, repeat, no-repeat;
+}
+
+/* --- レール（クッション）：卓の縁。上と下に楕円の弧で出す --- */
+.table__rail{
+  position:absolute; left:-34%; right:-34%; top:calc(var(--screen-h) * -.48);
+  height:calc(var(--screen-h) * .62);
+  border-radius:50%;
+  /* 革張りの縁。パレットは黒〜金の範囲に収める */
+  background:
+    radial-gradient(ellipse 60% 40% at 50% 92%, rgba(201,162,39,.16), transparent 60%),
+    linear-gradient(180deg, #0B0A07 0%, #1A1509 62%, #241C0C 100%);
+  box-shadow:
+    0 6px 18px rgba(0,0,0,.7),                 /* 卓へ落ちる影 */
+    inset 0 -3px 10px rgba(0,0,0,.75);
+  border-bottom:2px solid rgba(201,162,39,.55);
+}
+/* レールのステッチ（縫い目）。弧に沿って点線を1本 */
+.table__rail i{
+  position:absolute; left:6%; right:6%; bottom:7px; height:40%;
+  border-radius:50%;
+  border-bottom:1.5px dashed rgba(201,162,39,.5);
+}
+/* 手前側（下）の縁。プレイヤーの座る側 */
+.table__rail--bottom{
+  /* 終端余白を増やさず縁を見せるため、弧だけを少し卓内へ持ち上げる */
+  top:auto; bottom:calc(var(--screen-h) * -.32);
+  background:
+    radial-gradient(ellipse 60% 40% at 50% 8%, rgba(201,162,39,.14), transparent 60%),
+    linear-gradient(0deg, #0B0A07 0%, #1A1509 62%, #241C0C 100%);
+  border-bottom:0; border-top:2px solid rgba(201,162,39,.45);
+  box-shadow:0 -6px 18px rgba(0,0,0,.7), inset 0 3px 10px rgba(0,0,0,.75);
+}
+.table__rail--bottom i{ bottom:auto; top:7px; border-bottom:0; border-top:1.5px dashed rgba(201,162,39,.4); }
+
+/* --- ベッティングライン：卓に引かれた金の弧。札の並びのすぐ手前に引く --- */
+.table__line{
+  position:absolute; left:-16%; right:-16%;
+  top:calc(var(--screen-h) * .175); height:calc(var(--screen-h) * .74);
+  border-radius:50%;
+  border-top:1.5px solid rgba(201,162,39,.32);
+  box-shadow:0 -1px 0 rgba(0,0,0,.4);
+}
+
+/* --- ハウス刻印：卓の奥（レールのすぐ内側）。ディーラー側に入る店名 ---
+   卓の中央に置くと札に完全に隠れるので、札が始まる手前の帯へ寄せる */
+.table__mark{
+  position:absolute; left:0; right:0; top:calc(var(--screen-h) * .095);
+  text-align:center; color:var(--gold);
+  opacity:.42;
+}
+.table__suits{ width:104px; height:23px; color:var(--gold); }
+.table__name{
+  font-size:17px; font-weight:700; letter-spacing:.3em;
+  margin:2px 0 0; text-indent:.3em;   /* letter-spacing のぶん中央へ戻す */
+}
+.table__sub{
+  font-family:"Inter"; font-size:8px; letter-spacing:.32em;
+  margin:2px 0 0; text-indent:.32em; opacity:.8;
+}
+
+/* --- 卓上の小物：静物ではなく「誰かがいま遊んでいる」痕跡 ---
+   札の操作より必ず奥へ置く。直下の4要素は複製元なので隠し、
+   JSが卓全体へばらばらに複製する。 */
+.table__props{ position:absolute; inset:0; }
+.table-prop{ position:absolute; }
+.table__props > .table-prop{ visibility:hidden; }
+
+/* 卓全体へ自動配置する小物。座標・回転・縮尺はJSが固定乱数で入れる。
+   カード境界や端へ整列させず、隠れ方も含めて散らばりにする。 */
+/* 卓の広さに対して物が大きいと、遠近が壊れて「巨大なチップが乗った小さい卓」に見える。
+   札の本文（16px）より小さく見えるところまで落とし、照明の外にある想定で沈める。
+   ここを詰めないと、丁寧に作った小物ほど貼り付けたシールに見えてしまう。 */
+.table-scatter{
+  position:absolute; left:var(--scatter-x); top:var(--scatter-y);
+  width:104px; height:88px;
+  opacity:.62;
+  filter:brightness(.78) saturate(.8);
+}
+.table-scatter .table-prop{
+  visibility:visible; left:0; right:auto; top:0;
+  transform:scale(var(--scatter-scale)) rotate(var(--scatter-rotate));
+  transform-origin:center;
+}
+.table-scatter .table-prop--pawn{ left:30px; top:14px; }
+
+/* 左奥に崩れたチップ。きれいな等間隔にせず、手で寄せた偏りを残す */
+.table-prop--chips{ left:18px; top:72px; width:80px; height:66px; }
+.prop-chip{
+  position:absolute; width:42px; height:42px;
+  filter:drop-shadow(0 4px 3px rgba(0,0,0,.55));
+}
+.prop-chip--red{ left:0; top:12px; color:var(--lose); transform:rotate(-13deg); }
+.prop-chip--gold{ left:28px; top:0; color:var(--amber); transform:rotate(9deg); }
+.prop-chip--ivory{ left:34px; top:26px; color:var(--chalk); transform:rotate(21deg); }
+.prop-chip--red2{ left:5px; top:30px; color:#8F1028; transform:rotate(-3deg); }
+
+/* 右奥のホールカード。片方を伏せ、もう片方だけA♠が覗く */
+.table-prop--cards{ right:16px; top:65px; width:76px; height:86px; }
+.prop-card{
+  position:absolute; width:47px; height:66px; border-radius:4px;
+  border:1.5px solid rgba(237,234,227,.9);
+  box-shadow:0 5px 6px rgba(0,0,0,.5);
+}
+.prop-card--back{
+  left:4px; top:8px; transform:rotate(-11deg);
+  background:
+    repeating-linear-gradient(45deg, rgba(237,234,227,.5) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(-45deg, rgba(237,234,227,.22) 0 1px, transparent 1px 4px),
+    #701126;
+  box-shadow:inset 0 0 0 3px #701126, inset 0 0 0 4px rgba(237,234,227,.72), 0 5px 6px rgba(0,0,0,.5);
+}
+.prop-card--face{
+  right:2px; top:2px; transform:rotate(8deg); background:var(--chalk); color:#111;
+  font-family:"Inter"; font-style:normal; font-size:12px; font-weight:700;
+  padding:4px; display:flex; flex-direction:column; align-items:flex-start;
+}
+.prop-card--face svg{ width:18px; height:18px; color:#111; }
+
+/* ベッティングライン際の紙幣。既存の緑・金・チョーク色だけでドル札らしさを作る */
+.table-prop--cash{ left:42px; top:132px; width:100px; height:48px; transform:rotate(5deg); }
+.prop-note{
+  position:absolute; inset:0 8px 6px 0; border:1px solid rgba(237,234,227,.52);
+  background:linear-gradient(135deg, rgba(237,234,227,.27), rgba(201,162,39,.12)), #315C45;
+  box-shadow:inset 0 0 0 3px #315C45, inset 0 0 0 4px rgba(237,234,227,.25), 0 4px 5px rgba(0,0,0,.45);
+  color:rgba(237,234,227,.8); font-family:"Inter"; font-style:normal;
+}
+.prop-note::after{
+  content:""; position:absolute; left:50%; top:50%; width:24px; height:20px;
+  border:1px solid rgba(237,234,227,.28); border-radius:50%; transform:translate(-50%,-50%);
+}
+.prop-note span{ position:absolute; left:8px; top:7px; font-size:16px; font-weight:700; }
+.prop-note b{ position:absolute; right:7px; bottom:5px; font-size:9px; }
+.prop-note--back{ transform:translate(7px,-6px) rotate(-4deg); opacity:.72; }
+
+/* --- 賭けたチップ：札の脇へ積む ---
+   散らした小物と違い、これは「自分がここに賭けた」という進行中の事実。
+   札の外へはみ出して卓に置かれるので、一覧を眺めるだけで
+   どこに自分の金が乗っているかが分かる。 */
+.floor__stake{
+  position:absolute; left:-16px; top:var(--s-4);
+  width:30px; height:34px; z-index:2; pointer-events:none;
+  /* 影を強く落とさないと、札の枠をまたぐ位置で「刺さっている」ように見える */
+  filter:drop-shadow(0 5px 6px rgba(0,0,0,.75));
+}
+/* 1枚＝上から見た楕円＋側面の厚み。切り欠きは粗くしないと編み目に見える */
+.floor__stake i{
+  position:absolute; left:0; width:30px; height:11px; border-radius:50%;
+  border:1px solid rgba(0,0,0,.6);
+  box-shadow:0 2px 0 rgba(0,0,0,.34);      /* 側面の厚み */
+  background:
+    repeating-conic-gradient(from 12deg,
+      rgba(255,255,255,.9) 0 20deg, transparent 20deg 60deg),
+    radial-gradient(circle at 50% 50%, var(--stake-color) 0 42%, transparent 42%),
+    var(--stake-color);
+}
+/* 3枚を少しずらして積む。ぴったり揃えると印刷物に見える */
+.floor__stake i:nth-child(1){ bottom:0;   transform:translateX(1.5px); }
+.floor__stake i:nth-child(2){ bottom:7px; }
+.floor__stake i:nth-child(3){ bottom:14px; transform:translateX(-1.5px) rotate(-3deg); }
+
+.floor__stake--do{ --stake-color:#0E7A3C; }
+.floor__stake--no{ --stake-color:#A3122F; }
+
+/* 右寄りに残った黒いポーン。卓の異種ゲーム感を一点だけ混ぜる */
+.table-prop--pawn{
+  right:100px; top:119px; width:34px; height:48px;
+  filter:drop-shadow(0 5px 4px rgba(0,0,0,.6)); transform:rotate(9deg);
+}
+.table-prop--pawn::before{
+  content:""; position:absolute; left:9px; top:0; width:16px; height:16px;
+  border-radius:50%; background:linear-gradient(135deg, #302A1C, #080704 72%);
+  border:1px solid rgba(201,162,39,.35);
+}
+.table-prop--pawn i{
+  position:absolute; left:5px; top:13px; width:24px; height:30px;
+  background:linear-gradient(90deg, #080704, #2A2418 48%, #080704);
+  clip-path:polygon(29% 0,71% 0,78% 45%,95% 76%,100% 100%,0 100%,5% 76%,22% 45%);
+  border-bottom:1px solid rgba(201,162,39,.5);
+}
+
+.floor__head{
+  display:flex; justify-content:space-between; align-items:center;
+  padding:var(--s-3) var(--s-4);
+  border-bottom:1.5px solid var(--gold);
+  position:sticky; top:0; z-index:2;
+  background:var(--felt-deep);
+}
+.floor__credit{ font-size:12px; color:var(--dust); margin:0; }
+.floor__credit b{ font-family:"Inter"; color:var(--gold); }
+
+.floor__list{ list-style:none; margin:0; padding:0; position:relative; z-index:1; }
+.floor__item{ border-bottom:1.5px solid var(--felt-line); padding:var(--s-3) var(--s-4); }
+.floor__who{ font-size:12px; color:var(--gold-dim); margin:0 0 var(--s-1); font-family:"Inter"; }
+.floor__text{ font-size:16px; font-weight:700; margin:0 0 var(--s-2); color:var(--chalk); }
+
+.floor__meta{
+  display:flex; justify-content:space-between; align-items:center;
+  font-size:12px; color:var(--dust); margin-bottom:var(--s-2);
+}
+.floor__odds{ font-family:"Inter"; font-weight:700; }
+
+/* 賭けボタンは行の末尾。倍率をボタンの中に入れて誤読を防ぐ */
+.floor__acts{ display:flex; gap:var(--s-2); }
+.bet{
+  flex:1; border:1.5px solid; border-radius:var(--ctrl-radius); background:rgba(0,0,0,.35);
+  padding:var(--s-2); font-size:14px; font-weight:700;
+  display:flex; flex-direction:column; align-items:center; gap:var(--s-1);
+  line-height:1.2;
+}
+.bet .floor__odds{ font-family:"Inter"; font-size:14px; font-weight:700; }
+.bet--do{ border-color:var(--win); color:var(--win); }
+.bet--no{ border-color:var(--lose); color:var(--lose); }
+.bet--do.is-picked{ background:var(--win); color:#04240F; box-shadow:0 0 20px rgba(0,200,83,.5); }
+.bet--no.is-picked{ background:var(--lose); color:#2A0209; box-shadow:0 0 20px rgba(255,23,68,.5); }
+.bet:disabled:not(.is-picked){ border-color:#3E5B4E; color:#7E9389; cursor:default; box-shadow:none; }
+
+.floor__done{ font-size:12px; color:var(--gold); margin:var(--s-2) 0 0; }
+
+/* 本人の日誌を開くボタン。
+   フェルト緑にも黒地にも乗るよう、半透明の黒地＋金枠にしておく */
+.floor__thread{
+  display:flex; align-items:center; justify-content:center; gap:var(--s-1);
+  width:100%; margin-top:var(--s-2);
+  border:1.5px solid var(--gold-dim); border-radius:var(--ctrl-radius);
+  background:rgba(0,0,0,.3);
+  color:var(--dust); padding:var(--s-2); font-size:12px;
+}
+.floor__thread:hover{ border-color:var(--gold); color:var(--gold); }
+.floor__thread b{ font-family:"Inter"; color:var(--amber); font-weight:700; }
+
+/* 角丸版のときだけ内側の i を丸く切りたいので overflow を持たせる */
+.floor__support{
+  height:6px; background:var(--lose); margin:0 0 var(--s-1);
+  border-radius:var(--bar-radius); overflow:hidden;
+}
+.floor__support i{ display:block; height:100%; background:var(--win); }
+
+/* 最新の日誌を1行だけ。開かなくても場の空気が伝わるように。
+   長文でも札の高さが動かないよう、必ず1行で切る */
+/* 左に罫線を引くと、札のミシン目と平行な二重線に見えてしまう。
+   「券の中に箱を積み重ねない」方針どおり、区切りはDayバッジだけで足りる */
+.floor__latest{
+  display:flex; align-items:baseline; gap:var(--s-2);
+  font-size:12px; color:var(--dust); margin:var(--s-2) 0 0;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.floor__latest-day{ font-family:"Inter"; font-size:11px; color:var(--gold); flex:0 0 auto; }
+
+/* ============================================================
+   賭場の見た目：C案「賭札」を採用（#floor-view の data-skin="card"）
+   比較用に並べていた他の3案（素／出走表／掲示板）は削除済み。
+   ============================================================ */
+
+/* --- 賭札：1件を1枚の札に ---
+   角丸＋金枠＋左端のミシン目で「券」に見せる。
+   角を丸めるのはこの札まわりだけで、端末フレームや他画面は角0のまま。 */
+/* 上端に卓の帯を確保する。ここにレール・ハウス刻印・ベッティングラインが出る。
+   左右も少し広げて、札の脇からラシャを覗かせる */
+/* 左右は --card-inset で可変。値を上げるほど札が狭くなり、
+   その外側に卓と小物のためのレーンが広がる */
+[data-skin="card"] .floor__list{ padding:150px var(--card-inset) var(--s-6); }
+
+[data-skin="card"] .floor__item{
+  position:relative; z-index:0;   /* ::after を -1 に置くための文脈 */
+  border:1.5px solid var(--gold);
+  border-radius:var(--card-radius);
+  /* 賭場のフェルト地を透かさないよう、地色まで自分で持つ */
+  background:linear-gradient(160deg, rgba(201,162,39,.16), rgba(0,0,0,.35) 60%), var(--felt);
+  /* 左だけ広いのはミシン目のぶん */
+  padding:var(--s-3) var(--s-3) var(--s-3) var(--s-4);
+  margin-bottom:var(--s-3);
+}
+/* ミシン目。半券を切り離す線。角の丸みに食い込まないよう上下を半径ぶん空ける */
+[data-skin="card"] .floor__item::after{
+  content:""; position:absolute; z-index:-1;
+  left:calc(var(--s-3) - 5px); width:2px;
+  top:var(--card-radius); bottom:var(--card-radius);
+  background:repeating-linear-gradient(
+    to bottom, var(--gold-dim) 0 4px, transparent 4px 10px);
+}
+
+[data-skin="card"] .floor__no{
+  display:block; position:absolute; top:var(--s-3); right:var(--s-3);
+  font-family:"Inter"; font-size:30px; font-weight:700; color:rgba(201,162,39,.35);
+  line-height:1;
+}
+[data-skin="card"] .floor__who{ color:var(--gold); letter-spacing:0.08em; }
+[data-skin="card"] .floor__text{ font-size:18px; padding-right:var(--s-5); }
+[data-skin="card"] .floor__heads{ display:inline; color:var(--gold); }
+/* 罫線は「券面 ／ 半券」を切る1本だけ。券の中に箱を積み重ねない。
+   支持率バーのすぐ下に置くと二重線に見えるので、賭けボタンの上に置く */
+[data-skin="card"] .floor__meta{ border:0; padding:0; margin-bottom:var(--s-2); }
+[data-skin="card"] .floor__acts{
+  border-top:1.5px dashed rgba(201,162,39,.35);
+  padding-top:var(--s-3);
+}
+[data-skin="card"] .floor__support{ display:block; margin-bottom:var(--s-2); }
+
+/* ------------------------------------------------------------
+   密度3案（#floor-view の data-density）
+   券のリッチさと一覧の一望性はトレードオフなので、3段階で比べられるようにする。
+   loose は上の既定値そのまま。normal / tight だけを上書きする。
+   ------------------------------------------------------------ */
+
+/* --- 標準：余白と文字を1段階詰める --- */
+[data-density="normal"] .floor__list{ padding:132px var(--card-inset) var(--s-5); }
+[data-density="normal"] .floor__item{
+  /* 札が小さくなるぶん角丸も浅くする。--card-radius は ::after のミシン目の
+     上下の逃げにも使われているので、ここを変えれば両方が追随する */
+  --card-radius:11px;
+  --ctrl-radius:6px;
+  --bar-radius:2px;
+  padding:var(--s-2) var(--s-2) var(--s-2) var(--s-3);
+  margin-bottom:var(--s-2);
+}
+[data-density="normal"] .floor__item::after{ left:calc(var(--s-2) - 4px); }
+[data-density="normal"] .floor__text{ font-size:16px; margin-bottom:var(--s-1); }
+[data-density="normal"] .floor__no{ font-size:22px; top:var(--s-2); right:var(--s-2); }
+[data-density="normal"] .floor__support{ height:4px; margin-bottom:var(--s-1); }
+[data-density="normal"] .floor__meta{ margin-bottom:var(--s-1); }
+[data-density="normal"] .floor__acts{ padding-top:var(--s-2); }
+[data-density="normal"] .bet{ padding:var(--s-1) var(--s-2); }
+[data-density="normal"] .floor__thread{ padding:var(--s-1) var(--s-2); }
+
+/* --- 詰める：面取りを浅くし、宣言文も1行に切る --- */
+[data-density="tight"] .floor__list{ padding:116px var(--card-inset) var(--s-4); }
+[data-density="tight"] .floor__item{
+  --card-radius:9px;
+  --ctrl-radius:5px;
+  --bar-radius:2px;
+  padding:var(--s-2) var(--s-2) var(--s-2) var(--s-3);
+  margin-bottom:var(--s-2);
+}
+[data-density="tight"] .floor__item::after{ left:calc(var(--s-2) - 5px); }
+[data-density="tight"] .floor__who{ font-size:11px; margin-bottom:0; }
+[data-density="tight"] .floor__text{
+  font-size:15px; margin-bottom:var(--s-1); padding-right:var(--s-4);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+[data-density="tight"] .floor__no{ font-size:18px; top:var(--s-2); right:var(--s-2); }
+[data-density="tight"] .floor__support{ height:3px; margin-bottom:var(--s-1); }
+[data-density="tight"] .floor__meta{ font-size:11px; margin-bottom:var(--s-1); }
+[data-density="tight"] .floor__acts{ padding-top:var(--s-2); }
+[data-density="tight"] .bet{
+  flex-direction:row; justify-content:space-between; align-items:center;
+  gap:var(--s-1); padding:var(--s-1) var(--s-2); font-size:12px; white-space:nowrap;
+}
+[data-density="tight"] .bet .floor__odds{ font-size:14px; }
+[data-density="tight"] .floor__latest{ margin-top:var(--s-1); }
+[data-density="tight"] .floor__thread{ padding:var(--s-1); font-size:11px; margin-top:var(--s-1); }
+
+/* 連続達成のバッジ。0週なら出さない＝無いことをわざわざ責めない */
+.streak{
+  display:inline-block; margin-left:var(--s-2);
+  border:1px solid rgba(255,177,0,.5); border-radius:var(--ctrl-radius, 8px);
+  padding:0 var(--s-1); font-size:11px; color:var(--amber);
+  font-family:"Inter","Zen Kaku Gothic New"; letter-spacing:0;
+}
+
+/* ============================================================
+   順位 — 予想的中／宣言達成
+   ============================================================ */
+.view--rank{ background:var(--felt-deep); }
+
+.rank__head{
+  padding:var(--s-3) var(--s-4);
+  border-bottom:1.5px solid var(--gold);
+  position:sticky; top:0; z-index:2; background:var(--felt-deep);
+}
+.rank__segs{ display:flex; gap:var(--s-2); margin-top:var(--s-3); }
+.rank__seg{
+  flex:1; border:1.5px solid var(--gold-dim); border-radius:var(--ctrl-radius);
+  background:rgba(0,0,0,.3); color:var(--dust);
+  padding:var(--s-2); font-size:13px; font-weight:700; min-height:44px;
+}
+.rank__seg.is-on{ border-color:var(--amber); color:var(--amber); background:rgba(255,177,0,.10); }
+.rank__note{ font-size:12px; color:var(--dust); margin:var(--s-2) 0 0; }
+
+.rank__list{ list-style:none; margin:0; padding:var(--s-2) var(--s-3) var(--s-5); }
+.rank__item{
+  display:grid; grid-template-columns:28px 1fr auto; gap:0 var(--s-2);
+  align-items:center;
+  border-bottom:1.5px solid rgba(201,162,39,.18);
+  padding:var(--s-2) var(--s-2);
+}
+/* 自分の行だけ金で囲って、順位表の中の居場所を分かるようにする */
+.rank__item.is-me{
+  border:1.5px solid var(--gold); border-radius:var(--card-radius);
+  background:linear-gradient(160deg, rgba(201,162,39,.16), rgba(0,0,0,.3) 60%);
+  margin:var(--s-1) 0;
+}
+.rank__no{
+  font-family:"Inter"; font-size:16px; font-weight:700; color:var(--gold-dim);
+  text-align:center;
+}
+.rank__item:nth-child(1) .rank__no,
+.rank__item:nth-child(2) .rank__no,
+.rank__item:nth-child(3) .rank__no{ color:var(--amber); }
+.rank__who{ font-family:"Inter","Zen Kaku Gothic New"; font-size:14px; font-weight:700; color:var(--chalk); }
+.rank__sub{ grid-column:2; font-size:11px; color:var(--dust); font-family:"Inter"; }
+.rank__rate{
+  grid-row:1 / span 2; grid-column:3;
+  font-family:"Inter"; font-size:24px; font-weight:700; color:var(--amber);
+  font-variant-numeric:tabular-nums;
+}
+.rank__rate i{ font-size:12px; font-style:normal; margin-left:1px; }
+
+/* ============================================================
+   週次の一斉通知（日曜21:00）
+   端末の中に出す。全員へ同時に飛ぶ緊張を、赤いランプと秒読みで作る
+   ============================================================ */
+.notice{
+  position:absolute; inset:0; z-index:30;
+  background:rgba(0,0,0,.82);
+  display:flex; align-items:center; justify-content:center; padding:var(--s-4);
+}
+.notice[hidden]{ display:none; }
+
+.notice__panel{
+  width:100%; background:var(--board);
+  border:2px solid var(--lose); padding:var(--s-4);
+  box-shadow:0 0 40px rgba(255,23,68,.28);
+  animation:noticeIn .24s ease-out;
+}
+@keyframes noticeIn{ from{ transform:scale(.96); opacity:0 } to{ transform:none; opacity:1 } }
+
+.notice__when{
+  display:flex; align-items:center; gap:var(--s-2);
+  font-family:"Inter"; font-size:11px; letter-spacing:0.12em; color:var(--lose); margin:0;
+}
+.notice__when::before{
+  content:""; width:8px; height:8px; background:var(--lose);
+  border-radius:50%; box-shadow:0 0 8px var(--lose);
+  animation:pulse 1.4s infinite;
+}
+.notice__title{ font-size:28px; line-height:1.2; font-weight:700; margin:var(--s-3) 0 var(--s-2); }
+.notice__count{
+  font-family:"Inter"; font-size:56px; font-weight:700; line-height:1;
+  color:var(--amber); font-variant-numeric:tabular-nums; margin:var(--s-2) 0;
+  text-shadow:0 0 8px rgba(255,177,0,.8), 0 0 32px rgba(255,177,0,.4);
+}
+.notice__count[hidden]{ display:none; }
+.notice__sub{ font-size:12px; color:var(--dust); margin:0 0 var(--s-3); }
+.notice__panel .btn{ margin-top:var(--s-2); }
+
+/* ---------- 証拠提出 ---------- */
+.dropzone{
+  border:1.5px dashed var(--gold-dim); background:#0A0A0B;
+  height:176px; display:flex; align-items:center; justify-content:center;
+  font-size:14px; color:var(--dust); margin:var(--s-4) 0;
+  cursor:pointer;
+}
+.dropzone.is-filled{ border-style:solid; border-color:var(--gold); color:var(--gold); font-weight:700; }
+
+.meter{ height:14px; border:1.5px solid var(--gold-dim); }
+.meter__fill{ height:100%; width:0; background:var(--amber); box-shadow:0 0 12px var(--amber); transition:width .5s linear; }
+
+/* ---------- 結果 ---------- */
+.view--result{ background:#000; }
+.result__verdict{
+  font-family:"Inter","Zen Kaku Gothic New";
+  font-size:72px; font-weight:700; line-height:1; margin:0;
+}
+.result__verdict.is-win{ color:var(--win); text-shadow:0 0 12px rgba(0,200,83,.8), 0 0 48px rgba(0,200,83,.4); }
+.result__verdict.is-lose{ color:var(--lose); text-shadow:0 0 12px rgba(255,23,68,.8), 0 0 48px rgba(255,23,68,.4); }
+.result__declare{ font-size:16px; font-weight:700; margin:var(--s-2) 0 var(--s-5); color:var(--chalk); }
+
+/* 最大の疑い手＝負けた人が主役になる表彰枠 */
+.doubter{
+  border:1.5px solid var(--gold); padding:var(--s-3); width:100%;
+  background:linear-gradient(180deg, rgba(201,162,39,.14), rgba(201,162,39,.03));
+}
+.doubter__cap{ font-size:12px; letter-spacing:0.16em; color:var(--gold); margin:0; }
+.doubter__name{
+  font-family:"Inter"; font-size:32px; font-weight:700; margin:var(--s-1) 0; color:var(--chalk);
+  text-shadow:0 0 18px rgba(201,162,39,.5);
+}
+.doubter__loss{ font-size:12px; color:var(--dust); margin:0; }
+
+/* ---------- 装飾（カジノチップ） ---------- */
+.blob{ position:absolute; pointer-events:none; z-index:0; }
+.blob--empty{ position:static; width:132px; height:132px; }
+/* 日誌が入ってオッズ画面が伸びたので、bottom基準だと入力欄の真後ろに来てしまう。
+   数字の高さに固定して、日誌へは絶対にかからないようにする */
+.blob--odds{ width:190px; height:190px; right:-96px; top:96px; opacity:.45; }
+.blob--result{ width:200px; height:200px; left:-80px; bottom:-48px; opacity:.6; }
+
+/* 宣言・審査・証拠の各画面にも、賭場と同じチップ／スートの語彙で装飾を足す。
+   コンテンツより奥・低い不透明度に留め、操作の手前を塞がない */
+.blob--declare{ width:170px; height:170px; right:-64px; top:-36px; opacity:.14; color:var(--gold-dim); }
+.blob--check{ width:190px; height:190px; left:-70px; bottom:-60px; opacity:.16; color:var(--gold-dim); animation:homeSpin 22s linear infinite; }
+.view[data-view="check"].is-reject .blob--check{ color:var(--lose); opacity:.22; }
+.view[data-view="check"].is-accept .blob--check{ color:var(--win); opacity:.22; }
+.blob--judge{ width:160px; height:160px; right:-58px; bottom:-46px; opacity:.14; color:var(--gold-dim); }
+
+/* 順位画面：ヘッダー右上にスートの透かし */
+.rank__watermark{
+  position:absolute; right:var(--s-4); top:var(--s-3);
+  width:88px; height:auto; opacity:.16; color:var(--gold-dim); pointer-events:none;
+}
+
+/* ---------- タブバー ---------- */
+.tabbar{ display:flex; border-top:1.5px solid var(--gold); flex:0 0 auto; background:var(--felt-deep); }
+.tab{
+  flex:1; border:0; background:transparent;
+  padding:var(--s-3); font-size:14px; font-weight:700; color:var(--gold-dim);
+  letter-spacing:0.08em;
+}
+.tab + .tab{ border-left:1.5px solid var(--gold-dim); }
+.tab.is-on{ color:var(--amber); text-shadow:0 0 12px rgba(255,177,0,.7); }
+
+/* ============================================================
+   スレッド（賭場カード1件の日誌）— 端末内シート
+   一覧の直下へ詳細を積まない原則は守りつつ、<dialog>+showModal() が
+   top-layer に出て端末フレームの外へはみ出す問題を避けるため、
+   .phone の中に絶対配置したシートとして実装する
+   ============================================================ */
+.sheet{
+  position:absolute; inset:0; z-index:20;
+  background:rgba(0,0,0,.72);
+  display:flex; align-items:flex-end;
+}
+.sheet[hidden]{ display:none; }
+
+.sheet__panel{
+  width:100%; max-height:88%;
+  background:var(--board); border-top:2px solid var(--gold);
+  display:flex; flex-direction:column; min-height:0;
+  animation:sheetUp .22s ease-out;
+}
+@keyframes sheetUp{ from{ transform:translateY(16px); opacity:.4 } to{ transform:none; opacity:1 } }
+
+.sheet__head{
+  display:flex; justify-content:space-between; align-items:flex-start;
+  gap:var(--s-3); padding:var(--s-3) var(--s-4);
+  border-bottom:1.5px solid var(--gold-dim); flex:0 0 auto;
+}
+.sheet__who{ font-family:"Inter"; font-size:12px; color:var(--gold-dim); margin:0; }
+.sheet__text{ font-size:16px; font-weight:700; margin:var(--s-1) 0 0; }
+.sheet__close{
+  border:1.5px solid var(--gold-dim); background:transparent; color:var(--dust);
+  width:44px; height:44px; flex:0 0 auto; font-size:18px; line-height:1;
+}
+.sheet__close:hover{ border-color:var(--gold); color:var(--gold); }
+
+.sheet__list{
+  list-style:none; margin:0; padding:var(--s-2) var(--s-4) var(--s-4);
+  overflow-y:auto; min-height:0;
+}
+.thread-item{ border-top:1.5px solid #2A2A2C; padding:var(--s-3) 0; }
+.thread-item:first-child{ border-top:0; }
+.thread-item__day{ font-family:"Inter"; font-size:11px; color:var(--gold-dim); margin:0; }
+.thread-item__text{ font-size:15px; margin:var(--s-1) 0 var(--s-2); color:var(--chalk); }
+.thread-empty{ font-size:12px; color:var(--dust); padding:var(--s-3) 0; }
+
+.thread-item__reactions{ display:flex; flex-wrap:wrap; gap:var(--s-2); }
+/* 賭場の主要操作なので、44px のタップ領域を確保する */
+.reaction{
+  border:1.5px solid var(--gold-dim); background:transparent; color:var(--dust);
+  padding:var(--s-2) var(--s-3); font-size:12px; min-height:44px;
+  display:flex; align-items:center; gap:var(--s-2);
+}
+.reaction b{ font-family:"Inter"; font-weight:700; color:inherit; }
+.reaction.is-picked{ background:var(--amber); border-color:var(--amber); color:#1A1405; }
+.reaction:hover:not(.is-picked){ border-color:var(--gold); color:var(--gold); }
+
+/* ============================================================
+   賭けPを決めるスロット — .bet を押すと開くモーダル
+   .sheet／.notice と同じ「.phone 内に絶対配置した自前オーバーレイ」の作り。
+   Esc・背景クリック・やめる の3経路で閉じる
+   ============================================================ */
+.slot{
+  position:absolute; inset:0; z-index:40;
+  background:rgba(0,0,0,.82);
+  display:flex; align-items:center; justify-content:center; padding:var(--s-4);
+}
+.slot[hidden]{ display:none; }
+
+.slot__machine{
+  width:100%; background:var(--board);
+  border:2px solid var(--gold); padding:var(--s-4);
+  box-shadow:0 0 40px rgba(201,162,39,.28);
+  animation:noticeIn .22s ease-out;
+}
+
+.slot__head{ display:flex; align-items:baseline; gap:var(--s-2); margin-bottom:var(--s-4); }
+.slot__side{
+  flex:0 0 auto; font-size:13px; font-weight:700; letter-spacing:.06em;
+  border:1.5px solid var(--gold-dim); padding:2px var(--s-2); margin:0;
+}
+.slot__side.is-do{ color:var(--win); border-color:var(--win); }
+.slot__side.is-no{ color:var(--lose); border-color:var(--lose); }
+.slot__title{ flex:1; font-size:14px; font-weight:700; margin:0; color:var(--chalk); }
+
+.slot__body{ display:flex; align-items:center; gap:var(--s-3); justify-content:center; }
+.slot__reels{ display:flex; gap:var(--s-1); background:#000; border:1.5px solid var(--gold-dim); padding:var(--s-2); }
+.slot__reel{
+  width:44px; height:64px; border:1.5px solid var(--gold-dim); background:#0A0A0B;
+  display:flex; align-items:center; justify-content:center;
+}
+.slot__reel span{
+  font-family:"Inter"; font-size:32px; font-weight:700; color:var(--amber);
+  text-shadow:0 0 8px rgba(255,177,0,.7); font-variant-numeric:tabular-nums;
+}
+.slot__reel:active{ transform:translate(1px,1px); }
+.slot__unit{ font-size:16px; font-weight:700; color:var(--gold); margin:0; }
+
+/* レバー：掴んで上下ドラッグ／フォーカス時は上下矢印キーでも動かせる */
+.slot__lever{
+  position:relative; width:28px; height:120px; flex:0 0 auto;
+  touch-action:none; cursor:grab;
+}
+.slot__lever-rod{
+  position:absolute; left:50%; top:12px; bottom:0; width:6px;
+  transform:translateX(-50%);
+  background:linear-gradient(90deg, #1A1509, #4A3C12 50%, #1A1509);
+  border:1px solid var(--gold-dim);
+}
+.slot__lever-ball{
+  position:absolute; left:50%; top:0; width:28px; height:28px; border-radius:50%;
+  transform:translateX(-50%);
+  background:radial-gradient(circle at 35% 30%, #FF5B7A, var(--lose) 70%);
+  box-shadow:0 3px 6px rgba(0,0,0,.6), inset 0 0 0 2px rgba(0,0,0,.3);
+}
+.slot__lever:focus{ outline:2px solid var(--amber); outline-offset:2px; }
+.slot__lever:active{ cursor:grabbing; }
+
+.slot__hint{ font-size:11px; color:var(--dust); margin:var(--s-3) 0 0; text-align:center; }
+.slot__payout{ font-size:14px; text-align:center; margin:var(--s-1) 0 0; color:var(--chalk); }
+.slot__payout b{ font-family:"Inter"; color:var(--amber); font-size:18px; }
+
+.slot__acts{ display:flex; gap:var(--s-3); margin-top:var(--s-3); }
+/* 「この額で賭ける」が2列レイアウトの割当幅（実測135px）に収まらず、
+   「る」だけが孤立して2行目に落ちていた（390px端末幅での実測で発覚）。
+   ボタン内の文字はここだけ少し詰めて1行に収める */
+.slot__acts .btn{ margin-top:0; flex:1; font-size:14px; padding:var(--s-2) var(--s-1); letter-spacing:0; }
+
+/* ---------- デモ操作パネル ---------- */
+.demopanel{ border:1.5px solid var(--gold-dim); padding:var(--s-4); background:#0E0F10; }
+.demopanel__title{ font-size:20px; font-weight:700; margin:0; color:var(--gold); }
+.demopanel__note{ font-size:12px; color:var(--dust); margin:var(--s-1) 0 var(--s-4); }
+.demopanel__group{ border-top:1.5px solid #2A2A2C; padding-top:var(--s-3); margin-bottom:var(--s-3); }
+.demopanel__cap{ font-size:12px; letter-spacing:0.08em; color:var(--gold); margin:0 0 var(--s-2); }
+
+.dbtn{
+  display:block; width:100%; border:1.5px solid var(--gold-dim); background:transparent;
+  padding:var(--s-2); font-size:14px; font-weight:500; margin-bottom:var(--s-2); color:var(--chalk);
+}
+.dbtn:hover{ border-color:var(--gold); color:var(--gold); }
+.dbtn:active{ transform:translate(1px,1px); }
+.dbtn.is-on{ border-color:var(--amber); color:var(--amber); }
+.dbtn--link{ text-decoration:none; text-align:center; box-sizing:border-box; }
+.demopanel__hint{ font-size:12px; color:var(--dust); margin:var(--s-2) 0 0; }
+.demopanel__jump{ display:flex; flex-wrap:wrap; gap:var(--s-2); }
+.dbtn--s{ width:auto; flex:0 0 auto; padding:var(--s-1) var(--s-2); font-size:12px; margin:0; }
+
+.prop-control{
+  display:flex; justify-content:space-between; align-items:center;
+  gap:var(--s-3); margin:var(--s-4) 0 var(--s-1);
+  font-size:12px; color:var(--dust);
+}
+.prop-control output{ font-family:"Inter"; color:var(--amber); font-weight:700; }
+.prop-range{
+  display:block; width:100%; margin:0; accent-color:var(--amber); cursor:pointer;
+}
+.prop-scale{
+  display:flex; justify-content:space-between; margin-top:var(--s-1);
+  font-size:11px; color:var(--gold-dim);
+}
+
+.radio{ display:flex; align-items:center; gap:var(--s-2); font-size:14px; margin-bottom:var(--s-2); }
+.radio input{ accent-color:var(--amber); }
+
+.formula{
+  font-family:"Inter"; font-size:12px; line-height:1.6; color:var(--amber);
+  border:1.5px solid #2A2A2C; padding:var(--s-2); margin:0;
+  white-space:pre-wrap; background:#000;
+}
+
+/* ---------- 画面遷移図 ---------- */
+.flowmap{ margin-top:var(--s-7); border-top:1.5px solid var(--gold-dim); padding-top:var(--s-4); }
+.flowmap__list{
+  list-style:none; display:flex; flex-wrap:wrap; gap:var(--s-2);
+  margin:var(--s-3) 0 0; padding:0; counter-reset:f;
+}
+.flowmap__list li{
+  border:1.5px solid var(--gold-dim); padding:var(--s-2) var(--s-3); background:#0E0F10;
+  display:flex; flex-direction:column; min-width:132px;
+}
+.flowmap__list li::before{
+  counter-increment:f; content:counter(f);
+  font-family:"Inter"; font-size:12px; color:var(--amber); font-weight:700;
+}
+.flowmap__list b{ font-size:16px; color:var(--chalk); }
+.flowmap__list span{ font-size:12px; color:var(--dust); }
+
+/* ---------- 狭幅：縮小でなく再配置 ---------- */
+@media (max-width:900px){
+  :root{ --screen-h:664px; }   /* 端末が720pxに縮むので卓の基準も合わせる */
+  .stage{ padding:var(--s-4) var(--s-3) var(--s-7); }
+  .stage__body{ grid-template-columns:1fr; }
+  .phone{ width:100%; max-width:390px; height:720px; margin:0 auto; }
+  .view__center{ min-height:calc(720px - 56px - var(--s-8)); }
+  .wordmark{ font-size:36px; }
+}

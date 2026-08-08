@@ -1,13 +1,19 @@
 import { describe, expect, it } from "vitest";
 
-import { createAppMarkup } from "./app";
+import { calculateOdds, floorItems } from "./app";
 
-describe("createAppMarkup", () => {
-  it("returns one main landmark with one heading and one paragraph", () => {
-    const markup = createAppMarkup();
+describe("calculateOdds", () => {
+  it("calculates parimutuel odds and doubt ratio", () => {
+    expect(calculateOdds(350, 850)).toEqual({
+      doOdds: 1200 / 350,
+      noOdds: 1200 / 850,
+      doubt: 71,
+    });
+  });
+});
 
-    expect((markup.match(/<main[\s>]/g) ?? []).length).toBe(1);
-    expect((markup.match(/<h1[\s>]/g) ?? []).length).toBe(1);
-    expect((markup.match(/<p[\s>]/g) ?? []).length).toBe(1);
+describe("floorItems", () => {
+  it("keeps enough declarations to test scroll and density", () => {
+    expect(floorItems).toHaveLength(5);
   });
 });
