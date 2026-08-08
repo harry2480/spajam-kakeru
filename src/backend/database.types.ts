@@ -3,6 +3,51 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      bets: {
+        Row: {
+          amount: number;
+          bettor_id: string;
+          created_at: string;
+          declaration_id: string;
+          id: string;
+          side: Database["public"]["Enums"]["bet_side"];
+          transaction_id: string;
+        };
+        Insert: {
+          amount: number;
+          bettor_id: string;
+          created_at?: string;
+          declaration_id: string;
+          id?: string;
+          side: Database["public"]["Enums"]["bet_side"];
+          transaction_id: string;
+        };
+        Update: {
+          amount?: number;
+          bettor_id?: string;
+          created_at?: string;
+          declaration_id?: string;
+          id?: string;
+          side?: Database["public"]["Enums"]["bet_side"];
+          transaction_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "bets_declaration_id_fkey";
+            columns: ["declaration_id"];
+            isOneToOne: false;
+            referencedRelation: "declaration_cards";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "bets_declaration_id_fkey";
+            columns: ["declaration_id"];
+            isOneToOne: false;
+            referencedRelation: "declarations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       declaration_stats: {
         Row: {
           created_at: string;
@@ -145,6 +190,42 @@ export type Database = {
         };
         Relationships: [];
       };
+      my_bets: {
+        Row: {
+          amount: number | null;
+          created_at: string | null;
+          declaration_id: string | null;
+          side: Database["public"]["Enums"]["bet_side"] | null;
+        };
+        Insert: {
+          amount?: number | null;
+          created_at?: string | null;
+          declaration_id?: string | null;
+          side?: Database["public"]["Enums"]["bet_side"] | null;
+        };
+        Update: {
+          amount?: number | null;
+          created_at?: string | null;
+          declaration_id?: string | null;
+          side?: Database["public"]["Enums"]["bet_side"] | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "bets_declaration_id_fkey";
+            columns: ["declaration_id"];
+            isOneToOne: false;
+            referencedRelation: "declaration_cards";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "bets_declaration_id_fkey";
+            columns: ["declaration_id"];
+            isOneToOne: false;
+            referencedRelation: "declarations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Functions: {
       backend_healthcheck: { Args: never; Returns: string };
@@ -159,6 +240,15 @@ export type Database = {
         Returns: Json;
       };
       get_my_profile: { Args: never; Returns: Json };
+      place_bet: {
+        Args: {
+          p_amount: number;
+          p_declaration_id: string;
+          p_request_id: string;
+          p_side: string;
+        };
+        Returns: Json;
+      };
       publish_declaration: {
         Args: { p_declaration_id: string; p_request_id: string };
         Returns: Json;
@@ -166,6 +256,7 @@ export type Database = {
       update_my_profile_handle: { Args: { p_handle: string }; Returns: Json };
     };
     Enums: {
+      bet_side: "do" | "no";
       declaration_deadline_kind: "in_3_days" | "this_sunday_2359_jst" | "end_of_month_jst";
       declaration_state:
         | "draft_review"
@@ -299,6 +390,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      bet_side: ["do", "no"],
       declaration_deadline_kind: ["in_3_days", "this_sunday_2359_jst", "end_of_month_jst"],
       declaration_state: [
         "draft_review",
