@@ -1,0 +1,9 @@
+!.envrc
+.direnv/
+result
+node_modules/
+dist/
+coverage/
+src-tauri/target/
+src-tauri/gen/
+*.tsbuildinfo

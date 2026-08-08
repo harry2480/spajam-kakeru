@@ -1,0 +1,27 @@
+{
+  "name": "spajam-kakeru",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "packageManager": "pnpm@11.13.1",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check biome.jsonc package.json pnpm-workspace.yaml tsconfig.json vite.config.ts src",
+    "test": "vitest run --config vitest.config.ts",
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.0",
+    "@biomejs/biome": "2.2.4",
+    "@tauri-apps/cli": "2.11.4",
+    "typescript": "7.0.2",
+    "vite": "8.2.1",
+    "vitest": "3.2.4"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "2.11.1"
+  }
+}
