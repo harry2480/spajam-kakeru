@@ -6,14 +6,17 @@ export type Database = {
       profiles: {
         Row: {
           created_at: string;
+          handle: string;
           id: string;
         };
         Insert: {
           created_at?: string;
+          handle: string;
           id: string;
         };
         Update: {
           created_at?: string;
+          handle?: string;
           id?: string;
         };
         Relationships: [];
@@ -25,6 +28,8 @@ export type Database = {
     Functions: {
       backend_healthcheck: { Args: never; Returns: string };
       bootstrap_points: { Args: { p_request_id: string }; Returns: Json };
+      get_my_profile: { Args: never; Returns: Json };
+      update_my_profile_handle: { Args: { p_handle: string }; Returns: Json };
     };
     Enums: {
       [_ in never]: never;
