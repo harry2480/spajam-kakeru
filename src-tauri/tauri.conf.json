@@ -5,8 +5,8 @@
   "identifier": "com.team-mirai-students.spajam-kakeru",
   "build": {
     "beforeBuildCommand": "pnpm build",
-    "beforeDevCommand": "pnpm dev",
-    "devUrl": "http://127.0.0.1:1420",
+    "beforeDevCommand": "pnpm dev:tauri",
+    "devUrl": "http://127.0.0.1:1421",
     "frontendDist": "../dist"
   },
   "app": {

@@ -58,18 +58,33 @@ pkg-config --modversion webkit2gtk-4.1
 
 ## frontend 開発
 
-Vite の dev port は `1420` 固定です。desktop では localhost のまま動き、Tauri mobile dev が `TAURI_DEV_HOST` を渡したときだけその host と HMR を使います。
+通常ブラウザ用の Vite dev server は `1420` 固定です。
 
 ```bash
 pnpm dev
 ```
 
+- browser Vite: `http://localhost:1420`
+- desktop-capable viewport では中央の縦長プレビュー
+- narrow/mobile viewport では全幅
+
 ## desktop 開発
 
-Tauri desktop app を起動します。
+Tauri desktop app は **別の frontend port** を使います。通常の `pnpm dev` と同時起動できます。
 
 ```bash
 pnpm tauri dev
+```
+
+- Tauri frontend Vite: `http://127.0.0.1:1421`
+- mobile HMR websocket: `1422` (`TAURI_DEV_HOST` がある時だけ使用)
+- `beforeDevCommand` は `pnpm dev:tauri`
+- `pnpm dev:tauri` は wrapper script 経由で desktop 用に `VITE_HOST=127.0.0.1` / `VITE_PORT=1421` / `VITE_HMR_PORT=1422` を固定し、通常ブラウザ用 `pnpm dev` とは独立して起動
+
+Tauri frontend だけ直接起動したい場合:
+
+```bash
+pnpm dev:tauri
 ```
 
 ## production build
@@ -99,32 +114,36 @@ pnpm test
 
 ## Android
 
-Android は **SDK/NDK をホスト側で管理** します。Nix shell はそれらの場所を決めません。
-
-例:
-
-```bash
-export ANDROID_HOME="$HOME/Android/Sdk"
-export ANDROID_SDK_ROOT="$ANDROID_HOME"
-export NDK_HOME="$ANDROID_HOME/ndk/<version>"
-export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
-```
-
-必要なら JDK を Android Studio 同梱 JBR に切り替えます:
-
-```bash
-# Linux
-export JAVA_HOME="/opt/android-studio/jbr"
-
-# macOS
-export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
-```
+この NixOS ホストでは、**Java 17・Android Studio・rustup は /etc/nixos で declarative に管理**し、**SDK root 自体はユーザー書き込み可能な `~/Android/Sdk` に統一**します。rebuild と再ログイン後は `ANDROID_HOME` / `ANDROID_SDK_ROOT` / `NDK_HOME` / `JAVA_HOME` / `CARGO_HOME` / `RUSTUP_HOME` が通常シェルでも揃い、`sdkmanager`、`avdmanager`、`emulator`、`adb`、`java`、`rustup` が見える状態を想定します。`~/.cargo/bin` を PATH の先頭に入れて、Android build は rustup 管理の `cargo` / `rustc` を使います。
 
 確認:
 
 ```bash
-sdkmanager --list
+printenv ANDROID_HOME
+printenv ANDROID_SDK_ROOT
+printenv NDK_HOME
+printenv JAVA_HOME
+which sdkmanager
+which avdmanager
+which emulator
 adb version
+java -version
+```
+
+AVD の保存先はユーザー session で `ANDROID_AVD_HOME=$HOME/.android/avd` を使います。`NDK_HOME` は writable SDK 側の `~/Android/Sdk/ndk/29.0.13846066` を指す前提です。
+
+必要なら Android Studio 同梱 JBR を一時的に使うこともできますが、再現性の基準は NixOS 側の JDK 17 です。
+
+例:
+
+```bash
+export JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$(which android-studio)")")")/jbr"
+```
+
+SDK / licenses / rustup proxy / Rust Android targets / `tauri-api35` AVD を揃える標準コマンド:
+
+```bash
+android-tauri-bootstrap
 ```
 
 初期化:
@@ -133,11 +152,26 @@ adb version
 pnpm tauri android init
 ```
 
-開発実行:
+AVD の作り直しも `android-tauri-bootstrap` に含まれます。個別にやる場合だけ次を使います。
 
 ```bash
+echo "no" | avdmanager create avd --force --name tauri-api35 --package 'system-images;android-35;google_apis;x86_64'
+```
+
+emulator 起動の例:
+
+```bash
+emulator -avd tauri-api35 -no-snapshot -no-boot-anim
+adb wait-for-device
+adb devices
 pnpm tauri android dev
 ```
+
+`pnpm tauri android dev` は `beforeDevCommand` から同じ `pnpm dev:tauri` wrapper を通し、Android のときだけ `adb reverse tcp:1421 tcp:1421` と `adb reverse tcp:1422 tcp:1422` を WebView 起動前に自動で確立します。これにより `devUrl` は `http://127.0.0.1:1421` のまま維持でき、emulator と USB 接続の physical device の両方で host Vite server に到達できます。wrapper は Android では child Vite process から `TAURI_DEV_HOST` を外して、localhost + reverse 前提の 1421/1422 経路を優先します。
+
+`pnpm tauri android dev --open` が Android Studio を開く正規フラグです。`pnpm tauri android dev -- --open` は runner 引数扱いになるので使いません。NixOS 側では PATH 上の `Android Studio` launcher wrapper が `android-studio` 実体へ中継し、同時に `ANDROID_HOME` / `ANDROID_SDK_ROOT` / `ANDROID_USER_HOME` / `ANDROID_AVD_HOME` / `NDK_HOME` を明示して CLI と同じ SDK/AVD root を IDE に渡します。
+
+`pnpm dev:tauri` は起動前に `scripts/android-write-local-properties.mjs` を実行し、`ANDROID_HOME` → `ANDROID_SDK_ROOT` → OS 標準 SDK パス（Linux: `~/Android/Sdk`、macOS: `~/Library/Android/sdk`、Windows: `%LOCALAPPDATA%/Android/Sdk`）の順で探索して、ignored な `src-tauri/gen/android/local.properties` に canonical な `sdk.dir` を書きます。generated Android project がまだ無い時は no-op、project はあるのに SDK が見つからない時は明示的に失敗します。`tauri android init` で Android project を再生成しても、次の `pnpm tauri android dev --open` で再作成されます。Android target なら同じ wrapper が `adb reverse` も自動で張ります。
 
 ## iOS
 
@@ -167,7 +201,7 @@ pnpm tauri ios dev
 - `index.html`: エントリ HTML
 - `src/main.ts`: 起動エントリ
 - `src/app.ts`: 最小マークアップ組み立て
-- `src/styles.css`: 最小スタイル。768px 以上では中央の縦長プレビュー、mobile では全幅
+- `src/styles.css`: 最小スタイル。768px 以上かつ hover/fine pointer の desktop-capable viewport では中央の縦長プレビュー、touch/mobile では全幅
 - `vite.config.ts`: Vite 8 設定 (`1420`, `strictPort`, `src-tauri` watch ignore)
 - `src-tauri/tauri.conf.json`: Tauri 2 設定 (`devUrl`, `frontendDist`)
 - `src-tauri/capabilities/default.json`: `core:default`

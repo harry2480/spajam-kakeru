@@ -5,11 +5,13 @@
   "type": "module",
   "packageManager": "pnpm@11.13.1",
   "scripts": {
+    "android:write-local-properties": "node scripts/android-write-local-properties.mjs",
     "dev": "vite",
+    "dev:tauri": "node scripts/dev-tauri.mjs",
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "lint": "biome check biome.jsonc package.json pnpm-workspace.yaml tsconfig.json vite.config.ts src",
+    "lint": "biome check biome.jsonc package.json pnpm-workspace.yaml tsconfig.json vite.config.ts vitest.config.ts scripts src",
     "test": "vitest run --config vitest.config.ts",
     "tauri": "tauri"
   },
