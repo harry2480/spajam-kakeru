@@ -670,31 +670,38 @@ const CheckView = ({ text, go }: { text: string; go: (view: ViewName) => void })
 
 const OddsView = ({ text, go }: { text: string; go: (view: ViewName) => void }) => (
   <section className="view view--odds led-grid is-on">
+    <div className="odds__spotlight" aria-hidden="true" />
     <div className="odds__ticker" aria-hidden="true">
       <span>POOL 24,800P　◆　DO 32%　◆　DOUBT 68%　◆　CLOSE SUN 23:59</span>
     </div>
     <div className="view__pad">
-      <div className="odds__top">
-        <span className="odds__plate">ODDS BOARD</span>
-        <span className="live">LIVE</span>
+      <div className="odds__slip">
+        <div className="odds__serial">
+          <span>PLAYER COPY</span>
+          <b>№ CBL-032-05</b>
+        </div>
+        <div className="odds__top">
+          <span className="odds__plate">LIVE ODDS</span>
+          <span className="live">OPEN</span>
+        </div>
+        <p className="odds__label">{text || "今週中にジムへ行く"}</p>
+        <div className="odds__figure">
+          <span className="odds__num">3.4</span>
+          <span className="odds__unit">倍</span>
+        </div>
+        <p className="odds__delta">前回から +0.28</p>
+        <p className="odds__doubt">
+          <b>68</b>% が「無理でしょ」
+        </p>
+        <div className="odds__bar" aria-hidden="true">
+          <div className="odds__bar-do" style={{ width: "32%" }} />
+        </div>
+        <p className="odds__time">
+          残り <b>2日 14時間</b>
+        </p>
+        <hr className="rule" />
+        <p className="odds__whisper">誰がいくら賭けたかは、あなたには見えません。</p>
       </div>
-      <p className="odds__label">{text || "今週中にジムへ行く"}</p>
-      <div className="odds__figure">
-        <span className="odds__num">3.4</span>
-        <span className="odds__unit">倍</span>
-      </div>
-      <p className="odds__delta">前回から +0.28</p>
-      <p className="odds__doubt">
-        <b>68</b>% が「無理でしょ」
-      </p>
-      <div className="odds__bar" aria-hidden="true">
-        <div className="odds__bar-do" style={{ width: "32%" }} />
-      </div>
-      <p className="odds__time">
-        残り <b>2日 14時間</b>
-      </p>
-      <hr className="rule" />
-      <p className="odds__whisper">誰がいくら賭けたかは、あなたには見えません。</p>
       <div className="journal">
         <div className="journal__head">
           <span className="journal__cap">今日の日誌</span>
@@ -717,7 +724,9 @@ const OddsView = ({ text, go }: { text: string; go: (view: ViewName) => void }) 
 const TableBackground = () => (
   <div className="floor__table" aria-hidden="true">
     <div className="table__inner">
+      <div className="table__spotlight" />
       <div className="table__felt" />
+      <div className="table__silkprint">CANBLE · AFTER HOURS · CANBLE · AFTER HOURS</div>
       <div className="table__line" />
       <div className="table__mark">
         <svg className="table__suits" viewBox="0 0 108 24" aria-hidden="true">
@@ -730,10 +739,19 @@ const TableBackground = () => (
         <p className="table__sub">NO LIMIT — DECLARE &amp; BET</p>
       </div>
       <div className="table__rail">
+        <span className="table__rail-inlay" />
         <i />
       </div>
       <div className="table__rail table__rail--bottom">
+        <span className="table__rail-inlay" />
         <i />
+      </div>
+      <div className="table__dealer-tray">
+        <i />
+        <i />
+        <i />
+        <i />
+        <b>HOUSE</b>
       </div>
     </div>
   </div>
@@ -879,7 +897,13 @@ const FloorView = ({
 }) => (
   <section className="view view--floor is-on" data-skin="card" data-density={density}>
     <div className="floor__head">
-      <h2 className="h-3">賭場</h2>
+      <div>
+        <p className="floor__kicker">AFTER HOURS · TABLE 01</p>
+        <h2 className="h-3">賭場</h2>
+      </div>
+      <p className="floor__open">
+        <i /> {items.length} OPEN
+      </p>
     </div>
     {tableOn && <TableBackground />}
     <ul className="floor__list">
@@ -888,6 +912,7 @@ const FloorView = ({
         const done = item.myBet !== null;
         return (
           <li className="floor__item" key={item.who}>
+            <span className="floor__ticket-label">WAGER SLIP</span>
             {done && (
               <span className={`floor__stake floor__stake--${item.myBet}`} aria-hidden="true">
                 <i />
@@ -965,8 +990,9 @@ const RankView = ({
         ];
   return (
     <section className="view view--rank is-on">
+      <div className="rank__spotlight" aria-hidden="true" />
       <div className="rank__marquee" aria-hidden="true">
-        TOURNAMENT OF THE WEEK · PAYOUT BOARD · CANBLE
+        CANBLE PRIVATE ROOM · WEEK 32 · MEMBERS ONLY
       </div>
       <div className="rank__head">
         <svg className="rank__watermark" viewBox="0 0 108 24" aria-hidden="true">
@@ -975,7 +1001,8 @@ const RankView = ({
           <use href="#suit-diamond" x="56" />
           <use href="#suit-club" x="84" />
         </svg>
-        <h2 className="h-3">順位</h2>
+        <p className="rank__kicker">WEEKLY HONORS</p>
+        <h2 className="h-3">勝負師たちの席次</h2>
         <div className="rank__segs">
           <button
             className={`rank__seg${tab === "hits" ? " is-on" : ""}`}
@@ -994,6 +1021,26 @@ const RankView = ({
           {tab === "hits" ? "他人の宣言をどれだけ言い当てたか" : "言ったことをどれだけやり切ったか"}
         </p>
       </div>
+      <div className="rank__podium">
+        {[rows[1], rows[0], rows[2]].map((row, visualIndex) => {
+          if (!row) return null;
+          const rank = visualIndex === 0 ? 2 : visualIndex === 1 ? 1 : 3;
+          return (
+            <div className={`rank__seat rank__seat--${rank}`} key={`podium-${row[0]}`}>
+              <span>{rank}</span>
+              <b>{row[0]}</b>
+              <strong>
+                {row[1]}
+                <i>{tab === "hits" ? "%" : "週"}</i>
+              </strong>
+            </div>
+          );
+        })}
+      </div>
+      <p className="rank__board-label">
+        <span>FULL BOARD</span>
+        <b>UPDATED 00:04</b>
+      </p>
       <ol className="rank__list">
         {rows.map((row, index) => (
           <li className="rank__item" key={row[0]}>
@@ -1406,6 +1453,15 @@ export const App = () => {
                   </button>
                 ))}
               </div>
+            </div>
+            <div className="demopanel__group">
+              <p className="demopanel__cap">公開版の比較</p>
+              <a
+                className="dbtn dbtn--link"
+                href="https://puppunosuke.github.io/murideshou/previous/"
+              >
+                直前バージョンを開く
+              </a>
             </div>
           </aside>
         </div>
