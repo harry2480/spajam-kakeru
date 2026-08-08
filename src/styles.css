@@ -3499,7 +3499,7 @@ select option {
 /* ============================================================
    CASINO JOURNEY — 賭場以外を「施設内の場所」として描く
    ============================================================ */
-.view--empty {
+.view--empty.is-on {
   overflow: hidden;
   background: #050606;
 }
@@ -4074,16 +4074,6 @@ select option {
   box-shadow: 7px 8px 0 #493b14;
   transform: rotate(0.35deg);
 }
-.view--check .view__pad::after {
-  content: "MEMBERS COPY · CBL-032-1200";
-  display: block;
-  margin-top: 20px;
-  border-top: 1px dashed #8b7b55;
-  padding-top: 8px;
-  color: #6a604a;
-  font: 8px "Inter";
-  letter-spacing: 0.14em;
-}
 .view--check .step {
   color: #705b17;
 }
@@ -4554,4 +4544,324 @@ select option {
   height: 2px;
   background: var(--amber);
   box-shadow: 0 0 9px var(--amber);
+}
+
+/* ============================================================
+   LABEL CLEANUP / INVITATION SYSTEM
+   雰囲気を説明する小見出しを除き、宣言導線は同じ招待券の素材で繋ぐ。
+   ============================================================ */
+
+/* 未宣言：ホームの空席を繰り返さず、まだ記入されていない招待券を主役にする */
+.view--empty {
+  display: grid;
+  place-items: center;
+  padding: 42px 20px;
+  background: #050505;
+}
+.empty__velvet {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: calc(0.35 + var(--decor) * 0.65);
+  background:
+    radial-gradient(circle at 50% 42%, rgba(201, 162, 39, 0.14), transparent 35%),
+    repeating-linear-gradient(102deg, rgba(255, 255, 255, 0.018) 0 2px, transparent 2px 9px),
+    #070605;
+}
+.empty__invite {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  min-height: 500px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 48px 24px 32px;
+  color: #17140e;
+  background:
+    radial-gradient(rgba(17, 17, 17, 0.095) 0.7px, transparent 0.8px) 0 0 / 5px 5px,
+    #e1dac9;
+  border: 1px solid #a78b35;
+  box-shadow: 8px 9px 0 #493b14;
+  transform: rotate(-0.8deg);
+}
+.empty__invite::before,
+.empty__invite::after {
+  content: "";
+  position: absolute;
+  top: 58%;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #050505;
+}
+.empty__invite::before {
+  left: -11px;
+}
+.empty__invite::after {
+  right: -11px;
+}
+.empty__brand {
+  position: absolute;
+  left: 24px;
+  top: 22px;
+  margin: 0;
+  font: 800 28px "Inter";
+  letter-spacing: -0.04em;
+}
+.empty__suit {
+  position: absolute;
+  right: 22px;
+  top: 18px;
+  width: 34px;
+  height: 34px;
+  color: #8f1730;
+}
+.empty__invite .h-2 {
+  font-size: 38px;
+  color: #17140e;
+  text-align: left;
+}
+.empty__invite .muted {
+  color: #625b4d;
+  text-align: left;
+}
+.empty__invite .btn {
+  margin-top: 42px;
+  border-color: #17140e;
+  box-shadow: none;
+}
+
+/* 宣言・審査・オッズ・証拠を同じ紙、穴、金線、ハードシャドウで統一 */
+.view--declare .view__pad,
+.view--check .view__pad,
+.odds__slip,
+.view--judge .view__pad {
+  background:
+    radial-gradient(rgba(17, 17, 17, 0.095) 0.7px, transparent 0.8px) 0 0 / 5px 5px,
+    #e1dac9;
+  border: 1px solid #a78b35;
+  box-shadow: 8px 9px 0 #493b14;
+}
+.view--declare {
+  padding-top: 12px;
+}
+.view--declare .view__pad {
+  margin-top: 12px;
+  padding-top: 28px;
+}
+.view--declare .view__pad::before,
+.view--check .view__pad::before,
+.view--judge .view__pad::before {
+  content: "";
+  position: absolute;
+  left: -8px;
+  top: 54%;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #080808;
+}
+.view--declare .view__pad::after,
+.view--check .view__pad::after,
+.view--judge .view__pad::after {
+  content: "";
+  position: absolute;
+  right: -8px;
+  left: auto;
+  top: 54%;
+  bottom: auto;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #080808;
+}
+.view--check {
+  padding-top: 6px;
+}
+.view--check .view__pad {
+  margin-top: 12px;
+}
+.view--check .check__stamp {
+  right: 8px;
+  top: 42px;
+  padding: 3px 18px;
+  font-size: 22px;
+}
+.odds__slip {
+  padding-top: 18px;
+}
+.odds__slip .odds__top {
+  font-size: 11px;
+  color: #61573f;
+}
+.view--judge {
+  padding-top: 0;
+}
+.view--judge .view__pad {
+  margin-top: 28px;
+  padding-top: 28px;
+}
+.evidence__clips i:nth-child(1),
+.evidence__clips i:nth-child(2) {
+  top: 33px;
+}
+
+/* 08ホーム：円い光、革レール、真鍮象嵌、チップトレーまで一枚の卓として描く */
+.concept--afterhours {
+  background: #020202;
+}
+.after__halo {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: calc(0.35 + var(--decor) * 0.65);
+  background: radial-gradient(
+    circle 245px at 50% 245px,
+    rgba(255, 239, 174, 0.2) 0 38%,
+    rgba(0, 0, 0, 0.9) 77%
+  );
+}
+.after__table {
+  left: -22%;
+  right: -22%;
+  top: 105px;
+  height: 300px;
+  border: 0;
+  background:
+    repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.06) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse, #0c513d 0, #052a20 72%);
+  transform: perspective(420px) rotateX(58deg);
+  box-shadow: 0 36px 56px #000;
+}
+.after__rail {
+  position: absolute;
+  inset: -14px;
+  border-radius: 50%;
+  border: 18px solid #171107;
+  box-shadow:
+    inset 0 0 0 3px rgba(201, 162, 39, 0.8),
+    inset 0 0 0 7px #090704,
+    0 0 0 2px rgba(201, 162, 39, 0.5),
+    0 16px 24px rgba(0, 0, 0, 0.9);
+  background: transparent;
+}
+.after__rail::before {
+  content: "";
+  position: absolute;
+  inset: -12px;
+  border-radius: 50%;
+  border: 2px dashed rgba(231, 203, 113, 0.42);
+}
+.after__rail > i {
+  position: absolute;
+  inset: -15px;
+  width: auto;
+  height: auto;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, rgba(222, 190, 84, 0.75) 0 1px, transparent 1.5px) 0 0 / 22px 16px;
+  box-shadow: none;
+  transform: none;
+}
+.after__tray {
+  position: absolute;
+  left: 50%;
+  top: 18px;
+  width: 150px;
+  height: 38px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 3px double rgba(201, 162, 39, 0.68);
+  background: #070604;
+}
+.after__tray > i {
+  position: static;
+  width: 27px;
+  height: 11px;
+  border-radius: 50%;
+  border: 3px dashed #eee8d9;
+  background: var(--amber);
+  box-shadow: none;
+  transform: none;
+}
+.after__tray > i:nth-child(2) {
+  background: var(--lose);
+}
+.after__tray > i:nth-child(3) {
+  background: var(--win);
+}
+.after__table > .after__chip {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  border: 9px dashed #f0eadb;
+  background: #d51b42;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 10px 18px #000;
+}
+.after__table > b {
+  top: 72%;
+  color: rgba(201, 162, 39, 0.5);
+}
+.after__chair {
+  top: 350px;
+  width: 136px;
+  height: 190px;
+  border-radius: 68px 68px 4px 4px;
+  background: linear-gradient(90deg, #030303, #0c0a07 50%, #030303);
+}
+.after__content {
+  padding-top: 405px;
+}
+.after__content h1 {
+  margin-bottom: 10px;
+  font-size: 32px;
+}
+.concept--afterhours .home__stats {
+  top: 419px;
+}
+
+/* 賭場：円形の照明だけを残し、円外は明確に落とす。長い卓では画面高ごとに反復する */
+.table__spotlight {
+  display: none;
+}
+.table__felt {
+  background:
+    radial-gradient(
+      circle 225px at 50% 310px,
+      rgba(255, 246, 196, 0.2) 0 38%,
+      rgba(6, 52, 39, 0.06) 54%,
+      rgba(0, 0, 0, 0.82) 100%
+    ), repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.07) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 3px),
+    #073426;
+  background-size:
+    100% var(--screen-h),
+    3px 3px,
+    3px 3px,
+    auto;
+  background-repeat: repeat-y, repeat, repeat, no-repeat;
+}
+
+/* 削った装飾ラベルのぶんを、余白として残さず主情報へ返す */
+.rank__head {
+  padding-top: 16px;
+}
+.rank__podium {
+  padding-top: 18px;
+}
+.rank__list {
+  margin-top: 14px;
+}
+.view--result .view__center {
+  padding-top: 36px;
 }

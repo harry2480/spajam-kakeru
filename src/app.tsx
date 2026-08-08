@@ -256,7 +256,6 @@ const NewHome = ({
           <br />
           CANBLE
         </div>
-        <p className="concept__eyebrow">WEEK 32 · TOKYO · MEMBERS ONLY</p>
         <h1 className="poster__logo">
           <span>CAN</span>
           <span>BLE</span>
@@ -267,35 +266,27 @@ const NewHome = ({
           やり切れ。
         </p>
         <div className="poster__bill">
-          <b>THIS WEEK</b>
-          <span>5 DECLARATIONS</span>
-          <span>POOL 24,800 P</span>
+          <b>今週</b>
+          <span>{live}件の宣言</span>
+          <span>賭け総額 24,800 P</span>
         </div>
         {stats}
         {actions}
-        <p className="poster__stub">ADMIT ONE · CBL-2026-032</p>
       </div>
     );
 
   if (theme === "invitation")
     return (
       <div className="concept concept--invitation">
-        <p className="invite__overline">PRIVATE GAMING SOCIETY</p>
         <div className="invite__ticket">
-          <span className="invite__serial">№ 0001200</span>
           <span className="invite__suit">♠</span>
           <h1>CANBLE</h1>
           <p>あなたを今週の勝負へ招待します。</p>
           <div className="invite__rule" />
           {stats}
-          <p className="invite__date">
-            AUG 09 — AUG 16
-            <br />
-            TOKYO / NO LIMIT
-          </p>
+          <p className="invite__date">今週の日曜 23:59まで</p>
         </div>
         {actions}
-        <p className="invite__fine">NON-TRANSFERABLE · MEMBERS ONLY</p>
       </div>
     );
 
@@ -303,8 +294,7 @@ const NewHome = ({
     return (
       <div className="concept concept--board led-grid">
         <div className="board__top">
-          <b>CANBLE LIVE</b>
-          <span>● OPEN</span>
+          <span>● 受付中</span>
         </div>
         <h1>
           今週も、
@@ -313,23 +303,23 @@ const NewHome = ({
         </h1>
         <div className="board__numbers">
           <div>
-            <span>DECLARATIONS</span>
+            <span>宣言</span>
             <b>{live}</b>
-            <i>LIVE</i>
+            <i>件</i>
           </div>
           <div>
-            <span>TOTAL POOL</span>
+            <span>賭け総額</span>
             <b>24,800</b>
-            <i>POINTS</i>
+            <i>P</i>
           </div>
           <div>
-            <span>NEXT CLOSE</span>
+            <span>締切まで</span>
             <b>2:14</b>
-            <i>DAYS</i>
+            <i>日</i>
           </div>
         </div>
         <div className="board__ticker">
-          <span>68% DOUBT · GYM / 3.4×　　92% HIT · @YAMADA　　NEW BET +500P</span>
+          <span>ジムへ行く 3.4倍　　@yamada 的中率92%　　新しい賭け +500P</span>
         </div>
         {actions}
       </div>
@@ -349,7 +339,6 @@ const NewHome = ({
           <i />
         </div>
         <div className="rope__content">
-          <p>MEMBERS ENTRANCE · WEEK 32</p>
           <h1>
             今夜の賭場は
             <br />
@@ -364,37 +353,27 @@ const NewHome = ({
   if (theme === "ledger")
     return (
       <div className="concept concept--ledger">
-        <p className="ledger__index">ACCOUNT / 01200</p>
-        <h1>
-          HIGH-ROLLER
-          <br />
-          LEDGER
-        </h1>
+        <h1>今週の記録</h1>
         <div className="ledger__sheet">
           <div>
-            <span>PLAYER</span>
+            <span>参加者</span>
             <b>@YOU</b>
           </div>
           <div>
-            <span>BALANCE</span>
+            <span>手持ち</span>
             <b>{pt.toLocaleString()} P</b>
           </div>
           <div>
-            <span>STREAK</span>
-            <b>{streak} WEEKS</b>
+            <span>連続達成</span>
+            <b>{streak}週</b>
           </div>
           <div>
-            <span>OPEN TABLES</span>
-            <b>{live}</b>
+            <span>進行中</span>
+            <b>{live}件</b>
           </div>
           <p>署名することは、今週を賭けること。</p>
         </div>
         {actions}
-        <span className="ledger__stamp">
-          VERIFIED
-          <br />
-          CANBLE
-        </span>
       </div>
     );
 
@@ -409,7 +388,6 @@ const NewHome = ({
           ))}
         </div>
         <div className="silk__band">
-          <p>EST. 2026 / TOKYO</p>
           <h1>CANBLE</h1>
           <b>賭けられるほど、やれる。</b>
         </div>
@@ -423,7 +401,6 @@ const NewHome = ({
   if (theme === "fight")
     return (
       <div className="concept concept--fight">
-        <p className="fight__series">CANBLE PRESENTS · WEEK 32</p>
         <h1>
           <span>YOU</span>
           <i>VS</i>
@@ -434,32 +411,36 @@ const NewHome = ({
           </span>
         </h1>
         <div className="fight__card">
-          <b>MAIN EVENT</b>
           <p>言ったことを、やり切れるか。</p>
-          <span>SUN 23:59 · NO EXCUSES</span>
+          <span>日曜 23:59まで</span>
         </div>
         {stats}
         {actions}
-        <p className="fight__stamp">DECLARE OR FOLD</p>
       </div>
     );
 
   return (
     <div className="concept concept--afterhours">
-      <div className="after__light" aria-hidden="true" />
+      <div className="after__halo" aria-hidden="true" />
       <div className="after__table" aria-hidden="true">
-        <i />
+        <span className="after__rail">
+          <i />
+        </span>
+        <span className="after__tray">
+          <i />
+          <i />
+          <i />
+        </span>
+        <i className="after__chip" />
         <b>CANBLE</b>
       </div>
       <div className="after__chair" aria-hidden="true" />
       <div className="after__content">
-        <p>AFTER HOURS · TABLE 01</p>
         <h1>
           席は、
           <br />
           まだ空いている。
         </h1>
-        <span>最初のチップは、あなたの宣言。</span>
         {stats}
         {actions}
       </div>
@@ -520,7 +501,6 @@ const HomeView = ({
       </div>
 
       <div className="home__body">
-        <p className="home__est">EST. 2026 — MEMBERS ONLY</p>
         <h1 className="home__logo">
           <span>CANBLE</span>
         </h1>
@@ -534,22 +514,17 @@ const HomeView = ({
 
 const EmptyView = ({ go }: { go: (view: ViewName) => void }) => (
   <section className="view view--empty is-on">
-    <div className="empty__spotlight" aria-hidden="true" />
-    <div className="empty__table" aria-hidden="true">
-      <i />
-      <span>TABLE 00</span>
-    </div>
-    <div className="empty__chair" aria-hidden="true" />
-    <div className="view__pad view__center">
-      <svg className="blob blob--empty" viewBox="0 0 100 100" aria-hidden="true">
-        <use href="#chip" color="#FF1744" />
+    <div className="empty__velvet" aria-hidden="true" />
+    <div className="empty__invite">
+      <svg className="empty__suit" viewBox="0 0 24 24" aria-hidden="true">
+        <use href="#suit-spade" />
       </svg>
+      <p className="empty__brand">CANBLE</p>
       <h2 className="h-2">
         まだ、何も
         <br />
         宣言していない
       </h2>
-      <p className="muted">宣言すると、みんながあなたに賭けます。</p>
       <button className="btn btn--fill" onClick={() => go("declare")}>
         宣言する
       </button>
@@ -567,15 +542,11 @@ const DeclareView = ({
   go: (view: ViewName) => void;
 }) => (
   <section className="view view--declare is-on">
-    <div className="slip__meta" aria-hidden="true">
-      <span>BET SLIP</span>
-      <b>№ 032-1200</b>
-    </div>
     <svg className="blob blob--declare" viewBox="0 0 100 100" aria-hidden="true">
       <use href="#suit-diamond" />
     </svg>
     <div className="view__pad">
-      <p className="step">STEP 1 / 2</p>
+      <p className="step">1 / 2</p>
       <h2 className="h-2">何を、いつまでに？</h2>
       <label className="field">
         <span className="field__label">宣言</span>
@@ -620,17 +591,14 @@ const CheckView = ({ text, go }: { text: string; go: (view: ViewName) => void })
       className={`view view--check is-on${rejected ? " is-reject" : " is-accept"}`}
       data-view="check"
     >
-      <div className="check__security" aria-hidden="true">
-        SECURITY CHECK · ID 032-1200
-      </div>
       <div className="check__stamp" aria-hidden="true">
-        {rejected ? "VOID" : "ACCEPTED"}
+        {rejected ? "却下" : "受理"}
       </div>
       <svg className="blob blob--check" viewBox="0 0 100 100" aria-hidden="true">
         <use href="#chip" />
       </svg>
       <div className="view__pad">
-        <p className="step">STEP 2 / 2</p>
+        <p className="step">2 / 2</p>
         {rejected ? (
           <>
             <p className="verdict verdict--reject">却下</p>
@@ -671,18 +639,11 @@ const CheckView = ({ text, go }: { text: string; go: (view: ViewName) => void })
 const OddsView = ({ text, go }: { text: string; go: (view: ViewName) => void }) => (
   <section className="view view--odds led-grid is-on">
     <div className="odds__spotlight" aria-hidden="true" />
-    <div className="odds__ticker" aria-hidden="true">
-      <span>POOL 24,800P　◆　DO 32%　◆　DOUBT 68%　◆　CLOSE SUN 23:59</span>
-    </div>
     <div className="view__pad">
       <div className="odds__slip">
-        <div className="odds__serial">
-          <span>PLAYER COPY</span>
-          <b>№ CBL-032-05</b>
-        </div>
         <div className="odds__top">
-          <span className="odds__plate">LIVE ODDS</span>
-          <span className="live">OPEN</span>
+          <span>賭け総額 24,800P</span>
+          <span className="live">受付中</span>
         </div>
         <p className="odds__label">{text || "今週中にジムへ行く"}</p>
         <div className="odds__figure">
@@ -705,7 +666,7 @@ const OddsView = ({ text, go }: { text: string; go: (view: ViewName) => void }) 
       <div className="journal">
         <div className="journal__head">
           <span className="journal__cap">今日の日誌</span>
-          <span className="journal__day">Day 4</span>
+          <span className="journal__day">4日目</span>
         </div>
         <textarea rows={2} placeholder="今日の進捗を、正直に書く" />
         <button className="btn">投稿する</button>
@@ -726,7 +687,7 @@ const TableBackground = () => (
     <div className="table__inner">
       <div className="table__spotlight" />
       <div className="table__felt" />
-      <div className="table__silkprint">CANBLE · AFTER HOURS · CANBLE · AFTER HOURS</div>
+      <div className="table__silkprint">◆ ● ♣ ◆ ● ♣ ◆ ● ♣</div>
       <div className="table__line" />
       <div className="table__mark">
         <svg className="table__suits" viewBox="0 0 108 24" aria-hidden="true">
@@ -736,7 +697,6 @@ const TableBackground = () => (
           <use href="#suit-club" x="84" />
         </svg>
         <p className="table__name">CANBLE</p>
-        <p className="table__sub">NO LIMIT — DECLARE &amp; BET</p>
       </div>
       <div className="table__rail">
         <span className="table__rail-inlay" />
@@ -751,7 +711,6 @@ const TableBackground = () => (
         <i />
         <i />
         <i />
-        <b>HOUSE</b>
       </div>
     </div>
   </div>
@@ -898,11 +857,10 @@ const FloorView = ({
   <section className="view view--floor is-on" data-skin="card" data-density={density}>
     <div className="floor__head">
       <div>
-        <p className="floor__kicker">AFTER HOURS · TABLE 01</p>
         <h2 className="h-3">賭場</h2>
       </div>
       <p className="floor__open">
-        <i /> {items.length} OPEN
+        <i /> {items.length}件受付中
       </p>
     </div>
     {tableOn && <TableBackground />}
@@ -912,7 +870,6 @@ const FloorView = ({
         const done = item.myBet !== null;
         return (
           <li className="floor__item" key={item.who}>
-            <span className="floor__ticket-label">WAGER SLIP</span>
             {done && (
               <span className={`floor__stake floor__stake--${item.myBet}`} aria-hidden="true">
                 <i />
@@ -954,7 +911,7 @@ const FloorView = ({
               <p className="floor__done">{item.betAmount}pt を賭けました。結果は締切に出ます。</p>
             )}
             <p className="floor__latest">
-              <span className="floor__latest-day">Day {item.logs.length}</span>
+              <span className="floor__latest-day">{item.logs.length}日目</span>
               {item.logs[0]}
             </p>
             <button className="floor__thread" onClick={() => openThread(index)}>
@@ -991,9 +948,6 @@ const RankView = ({
   return (
     <section className="view view--rank is-on">
       <div className="rank__spotlight" aria-hidden="true" />
-      <div className="rank__marquee" aria-hidden="true">
-        CANBLE PRIVATE ROOM · WEEK 32 · MEMBERS ONLY
-      </div>
       <div className="rank__head">
         <svg className="rank__watermark" viewBox="0 0 108 24" aria-hidden="true">
           <use href="#suit-spade" x="0" />
@@ -1001,7 +955,6 @@ const RankView = ({
           <use href="#suit-diamond" x="56" />
           <use href="#suit-club" x="84" />
         </svg>
-        <p className="rank__kicker">WEEKLY HONORS</p>
         <h2 className="h-3">勝負師たちの席次</h2>
         <div className="rank__segs">
           <button
@@ -1037,10 +990,6 @@ const RankView = ({
           );
         })}
       </div>
-      <p className="rank__board-label">
-        <span>FULL BOARD</span>
-        <b>UPDATED 00:04</b>
-      </p>
       <ol className="rank__list">
         {rows.map((row, index) => (
           <li className="rank__item" key={row[0]}>
@@ -1068,10 +1017,6 @@ const JudgeView = ({
   go: (view: ViewName) => void;
 }) => (
   <section className="view view--judge is-on">
-    <div className="evidence__file" aria-hidden="true">
-      <span>EVIDENCE</span>
-      <b>CBL-032-01</b>
-    </div>
     <div className="evidence__clips" aria-hidden="true">
       <i />
       <i />
@@ -1120,9 +1065,6 @@ const ResultView = ({
       {RESULT_MARKS.map((mark, index) => (
         <i key={`result-${index + 1}-${mark}`}>{mark}</i>
       ))}
-    </div>
-    <div className="result__payout" aria-hidden="true">
-      PAYOUT No. 0321200 · SETTLED
     </div>
     <div className="view__pad view__center">
       <p className={`result__verdict is-${outcome}`}>{outcome === "win" ? "達成" : "失敗"}</p>
@@ -1331,7 +1273,7 @@ export const App = () => {
                   <ul className="sheet__list">
                     {activeThread.logs.map((log, index) => (
                       <li className="thread-item" key={log}>
-                        <p className="thread-item__day">Day {index + 1}</p>
+                        <p className="thread-item__day">{index + 1}日目</p>
                         <p className="thread-item__text">{log}</p>
                       </li>
                     ))}
