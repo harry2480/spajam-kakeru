@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CANBLE — プロトタイプ</title>
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ============================================================
+     SVG定義：グレイン（乗算）とハーフトーンドット。
+     装飾シェイプにだけ使う。画像アセットは持たない方針。
+     ============================================================ -->
+<svg class="svg-defs" aria-hidden="true" focusable="false">
+  <defs>
+    <!-- カジノチップ。currentColor で色を差し替えて使い回す -->
+    <g id="chip">
+      <circle cx="50" cy="50" r="46" fill="currentColor"/>
+      <!-- 外周のエッジマーク（ダッシュで表現） -->
+      <circle cx="50" cy="50" r="41" fill="none" stroke="#F5F2EA" stroke-width="10"
+              stroke-dasharray="13 21.46"/>
+      <circle cx="50" cy="50" r="46" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="2"/>
+      <!-- 内側のリング -->
+      <circle cx="50" cy="50" r="30" fill="none" stroke="rgba(255,255,255,.65)"
+              stroke-width="1.5" stroke-dasharray="5 5"/>
+      <circle cx="50" cy="50" r="23" fill="rgba(0,0,0,.22)"/>
+    </g>
+
+    <!-- カードのスート。卓の刻印に使う。currentColor で色を差し替える -->
+    <g id="suit-spade"><path fill="currentColor"
+      d="M12 2C12 2 3.5 9 3.5 13.8c0 2.6 2 4.2 4.2 4.2 1.6 0 2.7-.9 3.2-1.6-.3 2.2-1.1 3.8-2.2 4.4h6.6c-1.1-.6-1.9-2.2-2.2-4.4.5.7 1.6 1.6 3.2 1.6 2.2 0 4.2-1.6 4.2-4.2C20.5 9 12 2 12 2z"/></g>
+    <g id="suit-heart"><path fill="currentColor"
+      d="M12 21.2S3.2 15.3 3.2 9.5A4.8 4.8 0 0 1 12 6.8a4.8 4.8 0 0 1 8.8 2.7c0 5.8-8.8 11.7-8.8 11.7z"/></g>
+    <g id="suit-diamond"><path fill="currentColor" d="M12 1.8l7.6 10.2L12 22.2 4.4 12z"/></g>
+    <g id="suit-club"><path fill="currentColor"
+      d="M12 2.2a4.2 4.2 0 0 0-3.4 6.7A4.2 4.2 0 1 0 7.8 17c1.1 0 2-.4 2.7-1.1-.2 2.2-1 3.8-2.1 4.9h7.2c-1.1-1.1-1.9-2.7-2.1-4.9.7.7 1.6 1.1 2.7 1.1a4.2 4.2 0 1 0-.8-8.1A4.2 4.2 0 0 0 12 2.2z"/></g>
+  </defs>
+</svg>
+
+<div class="stage">
+
+  <!-- ヘッダー：プロトの説明。実アプリの画面ではない -->
+  <header class="stage__head">
+    <div>
+      <h1 class="wordmark">CANBLE</h1>
+      <p class="tagline">応援されるより、疑われたほうが人は動く。</p>
+    </div>
+    <p class="stamp">PROTOTYPE&nbsp;/&nbsp;v0.1</p>
+  </header>
+
+  <div class="stage__body">
+
+    <!-- ================= 端末フレーム ================= -->
+    <div class="phone">
+      <div class="phone__screen" id="screen">
+
+        <!-- ---------- 自分タブ：宣言がまだ無い状態 ---------- -->
+        <!-- ---------- ホーム：店の入口。ロゴを主役に、装飾で格式を作る ---------- -->
+        <section class="view view--home" data-view="home" id="home-view" data-home="neon">
+          <!-- 地の装飾。パターンごとにCSSで出し分ける -->
+          <div class="home__deco" aria-hidden="true">
+            <div class="home__rays"></div>
+            <div class="home__arch"></div>
+            <div class="home__bulbs">
+              <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+              <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+            </div>
+            <svg class="home__suits" viewBox="0 0 108 24">
+              <use href="#suit-spade" x="0"/><use href="#suit-heart" x="28"/>
+              <use href="#suit-diamond" x="56"/><use href="#suit-club" x="84"/>
+            </svg>
+            <div class="home__fan">
+              <i></i><i></i><i></i><i></i><i></i>
+            </div>
+            <div class="home__chips">
+              <i></i><i></i><i></i>
+            </div>
+          </div>
+
+          <div class="home__body">
+            <p class="home__est">EST. 2026 — MEMBERS ONLY</p>
+            <h1 class="home__logo"><span>CANBLE</span></h1>
+            <p class="home__tag">言え。賭けろ。やり切れ。</p>
+
+            <div class="home__stats">
+              <div><b id="home-streak">3</b><span>連続達成</span></div>
+              <div><b id="home-pt">1,200</b><span>手持ちP</span></div>
+              <div><b id="home-live">5</b><span>進行中</span></div>
+            </div>
+
+            <button class="btn btn--fill" id="home-declare">今週の宣言をする</button>
+            <button class="btn" data-go="floor">賭場へ入る</button>
+          </div>
+        </section>
+
+        <section class="view" data-view="empty">
+          <div class="view__pad view__center">
+            <svg class="blob blob--empty" viewBox="0 0 100 100" aria-hidden="true">
+              <use href="#chip" color="#FF1744"/>
+            </svg>
+            <h2 class="h-2">まだ、何も<br>宣言していない</h2>
+            <p class="muted">宣言すると、みんながあなたに賭けます。</p>
+            <button class="btn btn--fill" data-go="declare">宣言する</button>
+          </div>
+        </section>
+
+        <!-- ---------- 宣言：入力 ---------- -->
+        <section class="view" data-view="declare">
+          <svg class="blob blob--declare" viewBox="0 0 100 100" aria-hidden="true"><use href="#suit-diamond"/></svg>
+          <div class="view__pad">
+            <p class="step">STEP 1 / 2</p>
+            <h2 class="h-2">何を、いつまでに？</h2>
+
+            <label class="field">
+              <span class="field__label">宣言</span>
+              <textarea id="declare-text" rows="3" placeholder="例）今週中にジムへ行く"></textarea>
+            </label>
+
+            <div class="chips">
+              <button class="chip" data-fill="今週中にジムへ行く">今週中にジムへ行く</button>
+              <button class="chip" data-fill="金曜までに履歴書を出す">金曜までに履歴書を出す</button>
+              <button class="chip chip--bad" data-fill="やる気を出す">やる気を出す</button>
+            </div>
+
+            <label class="field">
+              <span class="field__label">期限</span>
+              <select id="declare-due">
+                <option value="6">3日後</option>
+                <option value="14" selected>今週の日曜 23:59</option>
+                <option value="30">今月末</option>
+              </select>
+            </label>
+
+            <button class="btn btn--fill" id="declare-submit">審査にかける</button>
+            <p class="note">証明できない宣言は、受け付けられません。</p>
+          </div>
+        </section>
+
+        <!-- ---------- 宣言：AI審査の結果 ---------- -->
+        <section class="view" data-view="check">
+          <svg class="blob blob--check" viewBox="0 0 100 100" aria-hidden="true"><use href="#chip"/></svg>
+          <div class="view__pad">
+            <p class="step">STEP 2 / 2</p>
+
+            <!-- 審査中 -->
+            <div id="check-loading">
+              <h2 class="h-2">審査中<span class="dots"><i>.</i><i>.</i><i>.</i></span></h2>
+              <p class="muted">この宣言を、何で証明できるか調べています。</p>
+            </div>
+
+            <!-- 却下 -->
+            <div id="check-reject" hidden>
+              <p class="verdict verdict--reject">却下</p>
+              <blockquote class="quote" id="reject-quote"></blockquote>
+              <p class="reason" id="reject-reason"></p>
+              <p class="muted">達成したかどうかを、誰も判定できません。<br>賭けの対象にできない宣言です。</p>
+              <button class="btn" data-go="declare">書き直す</button>
+            </div>
+
+            <!-- 受理 -->
+            <div id="check-accept" hidden>
+              <p class="verdict verdict--accept">受理</p>
+              <blockquote class="quote" id="accept-quote"></blockquote>
+              <div class="kv">
+                <span class="kv__k">証拠の型</span>
+                <span class="kv__v" id="accept-proof"></span>
+              </div>
+              <div class="kv">
+                <span class="kv__k">判定</span>
+                <span class="kv__v">AI一次判定＋外した人の異議申し立て</span>
+              </div>
+              <p class="muted">この宣言は賭場に出されます。<br>あなたは自分に賭けられません。</p>
+              <button class="btn btn--fill" id="accept-go">賭場に出す</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ---------- 自分のオッズ（本プロダクトの主役画面） ---------- -->
+        <section class="view view--odds led-grid" data-view="odds">
+          <div class="view__pad">
+            <div class="odds__top">
+              <span class="odds__plate">ODDS BOARD</span>
+              <span class="live">LIVE</span>
+            </div>
+
+            <p class="odds__label" id="odds-mydeclare">今週中にジムへ行く</p>
+
+            <div class="odds__figure" id="odds-figure">
+              <span class="odds__num" id="odds-value">3.4</span>
+              <span class="odds__unit">倍</span>
+            </div>
+            <p class="odds__delta" id="odds-delta"></p>
+
+            <p class="odds__doubt">
+              <b id="odds-doubt">68</b>% が「やらない」
+            </p>
+
+            <div class="odds__bar" aria-hidden="true">
+              <div class="odds__bar-do" id="odds-bar-do"></div>
+            </div>
+
+            <p class="odds__time">残り <b id="odds-time">2日 14時間</b></p>
+
+            <hr class="rule">
+            <p class="odds__whisper">誰がいくら賭けたかは、あなたには見えません。</p>
+
+            <!-- 日誌：宣言者本人が1日1回だけ書ける。賭場のスレッドとして他人に見られる。
+                 「証拠を出す」は締切まで使わないが日誌は毎日使うので、頻度どおり日誌を上に置く -->
+            <div class="journal">
+              <div class="journal__head">
+                <span class="journal__cap">今日の日誌</span>
+                <span class="journal__day" id="journal-day">Day 4</span>
+              </div>
+
+              <div id="journal-compose">
+                <textarea id="journal-text" rows="2" placeholder="今日の進捗を、正直に書く"></textarea>
+                <button class="btn" id="journal-post">投稿する</button>
+                <p class="note">1日1回まで。賭場で誰でも読める。</p>
+              </div>
+              <p class="journal__posted" id="journal-done" hidden>今日はもう投稿済み。また明日。</p>
+
+              <!-- 過去ログは畳んでおく。日数が増えても投稿欄が押し出されないように -->
+              <details class="journal__past" id="journal-past" hidden>
+                <summary>これまでの日誌<b id="journal-count">0</b></summary>
+                <ul class="journal__log" id="journal-log"><!-- JSで描画 --></ul>
+              </details>
+            </div>
+
+            <button class="btn btn--fill" id="odds-judge">証拠を出す</button>
+          </div>
+
+          <svg class="blob blob--odds" viewBox="0 0 100 100" aria-hidden="true">
+            <use href="#chip" color="#FF1744"/>
+          </svg>
+        </section>
+
+        <!-- ---------- 賭場（観客） ---------- -->
+        <section class="view view--floor" data-view="floor" id="floor-view" data-skin="card" data-density="loose">
+          <div class="floor__head">
+            <h2 class="h-3">賭場</h2>
+            <p class="floor__credit"><b id="pt">1,200</b> pt</p>
+          </div>
+          <!-- ポーカーテーブル。賭場セクション全体へ敷くので、
+               目標カードが増えたぶんだけ卓も下へ伸びる。
+               inner で overflow を切っているので、内側の楕円は好きなだけ大きくできる -->
+          <div class="floor__table" aria-hidden="true">
+            <div class="table__inner">
+              <div class="table__felt"></div>
+              <div class="table__line"></div>
+              <div class="table__mark">
+                <svg class="table__suits" viewBox="0 0 108 24">
+                  <use href="#suit-spade"   x="0"  />
+                  <use href="#suit-heart"   x="28" />
+                  <use href="#suit-diamond" x="56" />
+                  <use href="#suit-club"    x="84" />
+                </svg>
+                <p class="table__name">CANBLE</p>
+                <p class="table__sub">NO LIMIT — DECLARE &amp; BET</p>
+              </div>
+
+              <!-- プレイ中の痕跡。操作UIではなく、卓の背景としてだけ存在する -->
+              <div class="table__props">
+                <div class="table-prop table-prop--chips">
+                  <svg class="prop-chip prop-chip--red" viewBox="0 0 100 100"><use href="#chip"/></svg>
+                  <svg class="prop-chip prop-chip--gold" viewBox="0 0 100 100"><use href="#chip"/></svg>
+                  <svg class="prop-chip prop-chip--ivory" viewBox="0 0 100 100"><use href="#chip"/></svg>
+                  <svg class="prop-chip prop-chip--red2" viewBox="0 0 100 100"><use href="#chip"/></svg>
+                </div>
+
+                <div class="table-prop table-prop--cards">
+                  <i class="prop-card prop-card--back"></i>
+                  <i class="prop-card prop-card--face">
+                    <b>A</b>
+                    <svg viewBox="0 0 24 24"><use href="#suit-spade"/></svg>
+                  </i>
+                </div>
+
+                <div class="table-prop table-prop--cash">
+                  <i class="prop-note prop-note--back"><b>100</b></i>
+                  <i class="prop-note"><span>$</span><b>100</b></i>
+                </div>
+
+                <div class="table-prop table-prop--pawn"><i></i></div>
+              </div>
+
+              <div class="table__rail"><i></i></div>
+              <div class="table__rail table__rail--bottom"><i></i></div>
+            </div>
+          </div>
+
+          <ul class="floor__list" id="floor-list"><!-- JSで描画 --></ul>
+        </section>
+
+        <!-- ---------- 順位 ---------- -->
+        <section class="view view--rank" data-view="rank">
+          <div class="rank__head">
+            <svg class="rank__watermark" viewBox="0 0 108 24" aria-hidden="true">
+              <use href="#suit-spade" x="0"/><use href="#suit-heart" x="28"/>
+              <use href="#suit-diamond" x="56"/><use href="#suit-club" x="84"/>
+            </svg>
+            <h2 class="h-3">順位</h2>
+            <div class="rank__segs">
+              <button class="rank__seg is-on" data-rank="hits">予想的中</button>
+              <button class="rank__seg" data-rank="done">宣言達成</button>
+            </div>
+            <p class="rank__note" id="rank-note"></p>
+          </div>
+          <ol class="rank__list" id="rank-list"><!-- JSで描画 --></ol>
+        </section>
+
+        <!-- ---------- 判定：証拠提出 ---------- -->
+        <section class="view" data-view="judge">
+          <svg class="blob blob--judge" viewBox="0 0 100 100" aria-hidden="true"><use href="#suit-club"/></svg>
+          <div class="view__pad">
+            <h2 class="h-2">証拠を出す</h2>
+            <div class="kv">
+              <span class="kv__k">求められている証拠</span>
+              <span class="kv__v" id="judge-proof">ジムでの写真、または位置情報</span>
+            </div>
+
+            <div class="dropzone" id="dropzone">
+              <span>タップして提出</span>
+            </div>
+
+            <div id="judge-progress" hidden>
+              <p class="muted" id="judge-step">証拠を照合しています…</p>
+              <div class="meter"><div class="meter__fill" id="judge-meter"></div></div>
+            </div>
+
+            <p class="note">提出後、外した人だけが異議を申し立てられます。</p>
+          </div>
+        </section>
+
+        <!-- ---------- 判定結果 ---------- -->
+        <section class="view view--result" data-view="result">
+          <div class="view__pad view__center">
+            <p class="result__verdict" id="result-verdict">達成</p>
+            <p class="result__declare" id="result-declare">今週中にジムへ行く</p>
+
+            <div class="doubter">
+              <p class="doubter__cap">最大の疑い手</p>
+              <p class="doubter__name" id="doubter-name">@yamada</p>
+              <p class="doubter__loss" id="doubter-loss">500 pt を失いました</p>
+            </div>
+
+            <p class="muted" id="result-payout">やる側 12人に 3.4倍 が配当されました。</p>
+            <button class="btn" data-go="floor">賭場へ戻る</button>
+          </div>
+
+          <svg class="blob blob--result" viewBox="0 0 100 100" aria-hidden="true">
+            <use href="#chip" color="#00C853"/>
+          </svg>
+        </section>
+
+      </div><!-- /.phone__screen -->
+
+      <!-- タブバー：実アプリのナビ -->
+      <nav class="tabbar">
+        <button class="tab is-on" data-tab="home">ホーム</button>
+        <button class="tab" data-tab="mine">自分</button>
+        <button class="tab" data-tab="floor">賭場</button>
+        <button class="tab" data-tab="rank">順位</button>
+      </nav>
+
+      <!-- 賭けP を決めるスロット。レバーで増減、リールを押せば直接入力 -->
+      <div class="slot" id="slot" hidden>
+        <div class="slot__machine" role="dialog" aria-modal="true" aria-labelledby="slot-title">
+          <div class="slot__head">
+            <p class="slot__side" id="slot-side">やる</p>
+            <p class="slot__title" id="slot-title">金曜までに履歴書を出す</p>
+          </div>
+
+          <div class="slot__body">
+            <div class="slot__reels" id="slot-reels">
+              <button class="slot__reel" data-digit="0"><span>0</span></button>
+              <button class="slot__reel" data-digit="1"><span>1</span></button>
+              <button class="slot__reel" data-digit="2"><span>0</span></button>
+              <button class="slot__reel" data-digit="3"><span>0</span></button>
+            </div>
+            <p class="slot__unit">P</p>
+
+            <!-- レバー。掴んで上下に振ると賭けPが動く -->
+            <div class="slot__lever" id="slot-lever" role="slider"
+                 aria-label="賭けP" aria-valuemin="100" aria-valuemax="1200" aria-valuenow="100" tabindex="0">
+              <i class="slot__lever-ball"></i>
+              <i class="slot__lever-rod"></i>
+            </div>
+          </div>
+
+          <p class="slot__hint" id="slot-hint">レバーを上下に振る／リールを押すと直接入力</p>
+          <p class="slot__payout" id="slot-payout">的中なら <b>135</b> P</p>
+
+          <div class="slot__acts">
+            <button class="btn" id="slot-cancel">やめる</button>
+            <button class="btn btn--fill" id="slot-go">この額で賭ける</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 週次の一斉通知：日曜21:00、宣言のない全員に同時に飛ぶ -->
+      <div class="notice" id="notice" hidden>
+        <div class="notice__panel" role="dialog" aria-modal="true" aria-labelledby="notice-title">
+          <p class="notice__when">日曜 21:00 ／ 全員に同時送信</p>
+          <h2 class="notice__title" id="notice-title">今週の宣言、10分以内。</h2>
+          <p class="notice__count" id="notice-count">10:00</p>
+          <p class="notice__sub" id="notice-sub">いま宣言のない全員に、同時に届いています。</p>
+          <button class="btn btn--fill" id="notice-go">宣言する</button>
+          <button class="btn" id="notice-later">あとで</button>
+        </div>
+      </div>
+
+      <!-- スレッド：賭場カード1件ぶんの日誌一覧。一覧の直下へ積まず別面へ分離する。
+           <dialog>+showModal() は top-layer に出て端末フレームの外へはみ出すため、
+           .phone の中に絶対配置したシートとして自前で作る（Esc・背景クリックもJS側） -->
+      <div class="sheet" id="thread-sheet" hidden>
+        <div class="sheet__panel" role="dialog" aria-modal="true" aria-labelledby="thread-declare">
+          <div class="sheet__head">
+            <div>
+              <p class="sheet__who" id="thread-who">@kenta</p>
+              <p class="sheet__text" id="thread-declare"></p>
+            </div>
+            <button class="sheet__close" id="thread-close" aria-label="閉じる">×</button>
+          </div>
+          <ul class="sheet__list" id="thread-list"><!-- JSで描画 --></ul>
+        </div>
+      </div>
+    </div><!-- /.phone -->
+
+    <!-- ================= デモ操作パネル（端末の外＝実UIではない） ================= -->
+    <aside class="demopanel">
+      <h2 class="demopanel__title">デモ操作</h2>
+      <p class="demopanel__note">端末の外にある開発用パネル。実際のアプリには存在しません。</p>
+
+      <div class="demopanel__group">
+        <p class="demopanel__cap">時間と賭けを動かす</p>
+        <button class="dbtn" id="d-flow">観客の賭けを流す</button>
+        <button class="dbtn" id="d-react">日誌に反応が付く</button>
+        <button class="dbtn" id="d-notice">日曜21:00の一斉通知を出す</button>
+        <button class="dbtn" id="d-time">締切まで進める</button>
+        <button class="dbtn" id="d-day">次の日にする（日誌が解禁）</button>
+        <button class="dbtn" id="d-reset">最初から</button>
+      </div>
+
+      <div class="demopanel__group">
+        <p class="demopanel__cap">卓の地（ポーカーテーブル）</p>
+        <div class="demopanel__jump">
+          <button class="dbtn dbtn--s tablebtn" data-table-pick="off">卓なし</button>
+          <button class="dbtn dbtn--s tablebtn" data-table-pick="on">現在の卓</button>
+        </div>
+        <p class="demopanel__hint">カード数で伸びるラシャ・レール・プレイ中の小物の有無を見比べる</p>
+
+        <label class="prop-control" for="prop-amount">
+          <span>装飾の量</span>
+          <output id="prop-amount-value" for="prop-amount">100%</output>
+        </label>
+        <input class="prop-range" id="prop-amount" type="range" min="0" max="200" step="25" value="100">
+        <div class="prop-scale" aria-hidden="true"><span>なし</span><span>標準</span><span>2倍</span></div>
+        <p class="demopanel__hint">カードの位置は変えず、背景の小物だけ0〜200%で増減する</p>
+
+        <p class="demopanel__cap" style="margin-top:var(--s-3)">ホームの装飾パターン</p>
+        <div class="demopanel__jump">
+          <button class="dbtn dbtn--s homebtn" data-home-pick="neon">A ネオン</button>
+          <button class="dbtn dbtn--s homebtn" data-home-pick="plate">B 金属彫刻</button>
+          <button class="dbtn dbtn--s homebtn" data-home-pick="marquee">C 電飾看板</button>
+          <button class="dbtn dbtn--s homebtn" data-home-pick="fan">D カード扇</button>
+          <button class="dbtn dbtn--s homebtn" data-home-pick="vault">E 金庫</button>
+        </div>
+        <p class="demopanel__hint" id="home-hint"></p>
+
+        <label class="prop-control" for="card-inset">
+          <span>目標カードの幅</span>
+          <output id="card-inset-value" for="card-inset">30px</output>
+        </label>
+        <input class="prop-range" id="card-inset" type="range" min="16" max="72" step="2" value="30">
+        <div class="prop-scale" aria-hidden="true"><span>広い</span><span>標準</span><span>狭い</span></div>
+        <p class="demopanel__hint">札を狭めるほど、外側に卓と小物のレーンが広がる</p>
+      </div>
+
+      <div class="demopanel__group">
+        <p class="demopanel__cap">バージョン比較</p>
+        <a class="dbtn dbtn--link" href="https://puppunosuke.github.io/murideshou/previous/"
+           target="_blank" rel="noopener">直前の公開版を別タブで開く ↗</a>
+        <p class="demopanel__hint">公開するたび、ひとつ前の版をこのURLへ自動保存する</p>
+      </div>
+
+      <div class="demopanel__group">
+        <p class="demopanel__cap">賭場の密度（札の大きさ）</p>
+        <div class="demopanel__jump">
+          <button class="dbtn dbtn--s densbtn" data-density-pick="loose">ゆったり</button>
+          <button class="dbtn dbtn--s densbtn" data-density-pick="normal">標準</button>
+          <button class="dbtn dbtn--s densbtn" data-density-pick="tight">詰める</button>
+        </div>
+        <p class="demopanel__hint" id="dens-hint"></p>
+      </div>
+
+      <div class="demopanel__group">
+        <p class="demopanel__cap">判定の結末を選ぶ</p>
+        <label class="radio"><input type="radio" name="outcome" value="win" checked><span>達成する</span></label>
+        <label class="radio"><input type="radio" name="outcome" value="lose"><span>失敗する</span></label>
+      </div>
+
+      <div class="demopanel__group">
+        <p class="demopanel__cap">画面へ直接飛ぶ</p>
+        <div class="demopanel__jump">
+          <button class="dbtn dbtn--s" data-go="empty">空</button>
+          <button class="dbtn dbtn--s" data-go="declare">宣言</button>
+          <button class="dbtn dbtn--s" data-go="check">審査</button>
+          <button class="dbtn dbtn--s" data-go="odds">オッズ</button>
+          <button class="dbtn dbtn--s" data-go="floor">賭場</button>
+          <button class="dbtn dbtn--s" data-go="judge">証拠</button>
+          <button class="dbtn dbtn--s" data-go="result">結果</button>
+        </div>
+      </div>
+
+      <div class="demopanel__group">
+        <p class="demopanel__cap">オッズの計算（パリミュチュエル）</p>
+        <pre class="formula" id="formula">やる 350pt / 無理 850pt
+倍率 = 1200 / 350 = 3.43</pre>
+      </div>
+    </aside>
+
+  </div><!-- /.stage__body -->
+
+  <!-- 画面遷移の全体図 -->
+  <section class="flowmap">
+    <h2 class="h-3">画面遷移</h2>
+    <ol class="flowmap__list">
+      <li><b>空</b><span>宣言がない状態</span></li>
+      <li><b>宣言</b><span>一言＋期限</span></li>
+      <li><b>審査</b><span>証拠の型を確定／却下</span></li>
+      <li><b>オッズ</b><span>本人が見る唯一の数字</span></li>
+      <li><b>賭場</b><span>観客が1タップで賭ける</span></li>
+      <li><b>証拠</b><span>提出→AI一次判定</span></li>
+      <li><b>結果</b><span>配当＋最大の疑い手</span></li>
+    </ol>
+  </section>
+
+</div><!-- /.stage -->
+
+<script src="app.js"></script>
+</body>
+</html>

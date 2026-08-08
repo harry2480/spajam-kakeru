@@ -1,19 +1,21 @@
-# Minimal Tauri 2 app
+# CANBLE — React / Tauri mock
 
-このリポジトリは、**Vanilla TypeScript + Vite 8 + Tauri 2** の最小アプリを、既存の Nix 開発環境を保ったまま動かすための最小構成です。
+「宣言すると、みんなが達成できるかどうかに賭ける」プロダクト CANBLE の操作可能なフロントエンドモックです。既存の Nix / Tauri 2 開発環境を保ちながら、frontend を **React 19 + TypeScript + Vite 8** へ移行しています。
+
+デザインは静的プロトタイプ `canble/`（旧 `murideshou/`）の最新版を基準に移植しました。ホーム画面（5パターンの装飾切替）、賭けPを決めるスロットモーダル（レバー操作・リール直接入力）を含みます。
 
 実装方針は絞っています。
 
-- frontend は Vite 8 + plain TypeScript
+- frontend は React 19 + Vite 8 + TypeScript
 - backend は Tauri 2 の最小 Rust 構成
-- UI はプレーンな HTML/CSS のみ
+- UI はReactコンポーネントと既存プロトタイプのCSS
 - Rust command / plugin / API invoke / 製品機能は追加しない
 - capability は `core:default` のみ
 - Android SDK / NDK や iOS/Xcode は引き続きホスト管理
 
 ## 現在の構成
 
-- `src/`: 最小 frontend
+- `src/`: React frontend（宣言・審査・オッズ・賭場・順位・証拠・結果）
 - `src-tauri/`: 最小 Tauri 2 backend
 - `flake.nix`: 再現可能な dev shell
 - `package.json`: pnpm / Vite / Biome / Tauri CLI
@@ -199,9 +201,9 @@ pnpm tauri ios dev
 ## 主要ファイル
 
 - `index.html`: エントリ HTML
-- `src/main.ts`: 起動エントリ
-- `src/app.ts`: 最小マークアップ組み立て
-- `src/styles.css`: 最小スタイル。768px 以上かつ hover/fine pointer の desktop-capable viewport では中央の縦長プレビュー、touch/mobile では全幅
+- `src/main.tsx`: React起動エントリ
+- `src/app.tsx`: 画面コンポーネント、状態遷移、オッズ計算、賭け操作
+- `src/styles.css`: 小物装飾追加前の「無理でしょ」プロトタイプスタイル
 - `vite.config.ts`: Vite 8 設定 (`1420`, `strictPort`, `src-tauri` watch ignore)
 - `src-tauri/tauri.conf.json`: Tauri 2 設定 (`devUrl`, `frontendDist`)
 - `src-tauri/capabilities/default.json`: `core:default`
