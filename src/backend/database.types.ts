@@ -3,6 +3,108 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      declaration_stats: {
+        Row: {
+          created_at: string;
+          declaration_id: string;
+          do_count: number;
+          do_points: number;
+          no_count: number;
+          no_points: number;
+          updated_at: string;
+          version: number;
+        };
+        Insert: {
+          created_at?: string;
+          declaration_id: string;
+          do_count: number;
+          do_points: number;
+          no_count: number;
+          no_points: number;
+          updated_at?: string;
+          version: number;
+        };
+        Update: {
+          created_at?: string;
+          declaration_id?: string;
+          do_count?: number;
+          do_points?: number;
+          no_count?: number;
+          no_points?: number;
+          updated_at?: string;
+          version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "declaration_stats_declaration_id_fkey";
+            columns: ["declaration_id"];
+            isOneToOne: true;
+            referencedRelation: "declaration_cards";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "declaration_stats_declaration_id_fkey";
+            columns: ["declaration_id"];
+            isOneToOne: true;
+            referencedRelation: "declarations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      declarations: {
+        Row: {
+          body: string;
+          created_at: string;
+          deadline_kind: Database["public"]["Enums"]["declaration_deadline_kind"];
+          do_account_id: string;
+          due_at: string;
+          id: string;
+          no_account_id: string;
+          owner_id: string;
+          proof_requirement: string;
+          published_at: string | null;
+          review_reason_code: string | null;
+          review_summary: string | null;
+          reviewed_at: string | null;
+          settled_at: string | null;
+          status: Database["public"]["Enums"]["declaration_state"];
+        };
+        Insert: {
+          body: string;
+          created_at?: string;
+          deadline_kind: Database["public"]["Enums"]["declaration_deadline_kind"];
+          do_account_id: string;
+          due_at: string;
+          id?: string;
+          no_account_id: string;
+          owner_id: string;
+          proof_requirement?: string;
+          published_at?: string | null;
+          review_reason_code?: string | null;
+          review_summary?: string | null;
+          reviewed_at?: string | null;
+          settled_at?: string | null;
+          status?: Database["public"]["Enums"]["declaration_state"];
+        };
+        Update: {
+          body?: string;
+          created_at?: string;
+          deadline_kind?: Database["public"]["Enums"]["declaration_deadline_kind"];
+          do_account_id?: string;
+          due_at?: string;
+          id?: string;
+          no_account_id?: string;
+          owner_id?: string;
+          proof_requirement?: string;
+          published_at?: string | null;
+          review_reason_code?: string | null;
+          review_summary?: string | null;
+          reviewed_at?: string | null;
+          settled_at?: string | null;
+          status?: Database["public"]["Enums"]["declaration_state"];
+        };
+        Relationships: [];
+      };
       profiles: {
         Row: {
           created_at: string;
@@ -23,16 +125,55 @@ export type Database = {
       };
     };
     Views: {
-      [_ in never]: never;
+      declaration_cards: {
+        Row: {
+          body: string | null;
+          created_at: string | null;
+          deadline_kind: Database["public"]["Enums"]["declaration_deadline_kind"] | null;
+          do_count: number | null;
+          do_points: number | null;
+          due_at: string | null;
+          id: string | null;
+          no_count: number | null;
+          no_points: number | null;
+          owner_handle: string | null;
+          proof_requirement: string | null;
+          published_at: string | null;
+          reviewed_at: string | null;
+          status: Database["public"]["Enums"]["declaration_state"] | null;
+          version: number | null;
+        };
+        Relationships: [];
+      };
     };
     Functions: {
       backend_healthcheck: { Args: never; Returns: string };
       bootstrap_points: { Args: { p_request_id: string }; Returns: Json };
+      create_reviewed_declaration: {
+        Args: {
+          p_actor_id: string;
+          p_body: string;
+          p_deadline_kind: string;
+          p_request_id: string;
+        };
+        Returns: Json;
+      };
       get_my_profile: { Args: never; Returns: Json };
+      publish_declaration: {
+        Args: { p_declaration_id: string; p_request_id: string };
+        Returns: Json;
+      };
       update_my_profile_handle: { Args: { p_handle: string }; Returns: Json };
     };
     Enums: {
-      [_ in never]: never;
+      declaration_deadline_kind: "in_3_days" | "this_sunday_2359_jst" | "end_of_month_jst";
+      declaration_state:
+        | "draft_review"
+        | "rejected"
+        | "approved"
+        | "open"
+        | "evidence_submitted"
+        | "settled";
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -157,6 +298,16 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      declaration_deadline_kind: ["in_3_days", "this_sunday_2359_jst", "end_of_month_jst"],
+      declaration_state: [
+        "draft_review",
+        "rejected",
+        "approved",
+        "open",
+        "evidence_submitted",
+        "settled",
+      ],
+    },
   },
 } as const;
