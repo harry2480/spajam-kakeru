@@ -6,8 +6,9 @@
   "packageManager": "pnpm@11.13.1",
   "scripts": {
     "android:write-local-properties": "node scripts/android-write-local-properties.mjs",
+    "backend:bootstrap-concurrency": "pnpm exec tsx scripts/backend-bootstrap-concurrency.mts",
     "backend:db:reset": "pnpm exec supabase db reset",
-    "backend:db:test": "pnpm exec supabase test db",
+    "backend:db:test": "pnpm exec supabase test db --db-url postgresql://postgres:postgres@127.0.0.1:54322/postgres",
     "backend:smoke": "pnpm exec tsx scripts/backend-smoke.mts",
     "backend:types": "pnpm exec tsx scripts/generate-database-types.mts",
     "dev": "vite",
