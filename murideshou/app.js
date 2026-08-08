@@ -36,7 +36,6 @@ const state = {
   },
 
   lastOdds: null,   // 前回表示した倍率。変動の矢印を出すために持つ
-  floorSkin: 'board',  // 賭場の見た目。plain / card / board / ticker
   day: 4,              // 通し日数。日誌の「1日1回」制限の基準
   threadFor: null,     // 今スレッドを開いている賭場カードのid
 
@@ -281,8 +280,7 @@ function updateFormula(){
 }
 
 // ---------- 賭場 ----------
-// 1行分のHTML。4つの見た目案はすべてこの同じマークアップをCSSで作り分ける。
-// （案ごとにDOMを分けると、どの差が本当にデザインの差なのか分からなくなるため）
+// 札1枚ぶんのHTML。見た目は styles.css の [data-skin="card"] が付ける
 function floorItemHTML(item, i){
   const total = item.poolDo + item.poolNo;
   const oDo   = odds(item.poolDo, item.poolNo).toFixed(2);
@@ -299,7 +297,6 @@ function floorItemHTML(item, i){
       <p class="floor__text">${item.text}</p>
 
       <div class="floor__support" aria-hidden="true"><i style="width:${supportDo.toFixed(1)}%"></i></div>
-      <p class="floor__ratio">やる ${Math.round(supportDo)}%　—　無理でしょ ${100 - Math.round(supportDo)}%</p>
 
       <div class="floor__meta">
         <span class="floor__time">${item.hoursLeft > 0 ? '残り ' + fmtTime(item.hoursLeft) : '締切'}</span>
@@ -327,17 +324,7 @@ function renderFloor(){
   $('#bet-left').textContent = state.betsLeft;
   $('#pt').textContent = state.pt.toLocaleString();
 
-  const html = state.floor.map(floorItemHTML).join('');
-  // 端末の中の賭場と、下の比較エリア4つを同じデータで描く
-  $$('.floor__list').forEach(ul => { ul.innerHTML = html; });
-}
-
-// 賭場の見た目を切り替える
-function setFloorSkin(skin){
-  state.floorSkin = skin;
-  $('#floor-view').dataset.skin = skin;
-  $$('.cmp__item').forEach(el => el.classList.toggle('is-chosen', el.dataset.skin === skin));
-  $$('.skinbtn').forEach(b => b.classList.toggle('is-on', b.dataset.skinPick === skin));
+  $('#floor-list').innerHTML = state.floor.map(floorItemHTML).join('');
 }
 
 function placeBet(id, side){
@@ -411,14 +398,6 @@ document.addEventListener('click', (e) => {
 
   const bet = e.target.closest('.bet');
   if (bet){ placeBet(Number(bet.dataset.id), bet.dataset.bet); return; }
-
-  // 見た目の切り替え（デモパネル／比較エリアの採用ボタン）
-  const skin = e.target.closest('[data-skin-pick]');
-  if (skin){
-    setFloorSkin(skin.dataset.skinPick);
-    if (skin.classList.contains('cmp__adopt')) show('floor');
-    return;
-  }
 
   const threadOpen = e.target.closest('[data-thread-open]');
   if (threadOpen){ openThread(Number(threadOpen.dataset.threadOpen)); return; }
@@ -532,6 +511,5 @@ $('#d-reset').addEventListener('click', () => {
 
 // ---------- 起動 ----------
 updateFormula();
-renderFloor();              // 比較エリアも最初から埋めておく
-setFloorSkin(state.floorSkin);
+renderFloor();
 show('empty');
