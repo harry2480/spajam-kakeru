@@ -1,6 +1,19 @@
 /* biome-ignore-all lint/a11y/useButtonType: this mock contains no forms; every button is an action */
 /* biome-ignore-all lint/correctness/useUniqueElementIds: SVG defs and the single sheet are rendered once */
-import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
+
+import type { DeclarationDeadlineKind } from "./backend/declarations/index.ts";
+import { type EvidenceMimeType, evidenceMimeTypes } from "./backend/evidence/index.ts";
+import type { DeclarationJournal, JournalReactionKind } from "./backend/journals/index.ts";
+import {
+  type CanbleEntry,
+  type CanbleRankings,
+  type CanbleReview,
+  type CanbleSession,
+  formatRemaining,
+  formatRemainingLong,
+  useCanbleSession,
+} from "./session/index.ts";
 
 export type ViewName =
   | "home"
@@ -39,6 +52,7 @@ type ReactionEntry = {
 };
 
 type FloorItem = {
+  id: string;
   who: string;
   text: string;
   left: string;
@@ -115,6 +129,7 @@ export const reviewDeclaration = (text: string): ReviewResult => {
 
 export const floorItems: FloorItem[] = [
   {
+    id: "mock-kenta",
     who: "@kenta",
     text: "日曜までにポートフォリオを公開する",
     left: "残り 18時間",
@@ -127,6 +142,7 @@ export const floorItems: FloorItem[] = [
     betAmount: null,
   },
   {
+    id: "mock-mio",
     who: "@mio",
     text: "今月中に5kmを30分で走る",
     left: "残り 2日",
@@ -139,6 +155,7 @@ export const floorItems: FloorItem[] = [
     betAmount: null,
   },
   {
+    id: "mock-satoshi",
     who: "@satoshi",
     text: "金曜までに積んでいる本を1冊読み切る",
     left: "残り 3日",
@@ -151,6 +168,7 @@ export const floorItems: FloorItem[] = [
     betAmount: null,
   },
   {
+    id: "mock-nana",
     who: "@nana",
     text: "来週までに朝7時起きを5日続ける",
     left: "残り 5日",
@@ -163,6 +181,7 @@ export const floorItems: FloorItem[] = [
     betAmount: null,
   },
   {
+    id: "mock-takumi",
     who: "@takumi",
     text: "土曜までに部屋の段ボールを全部捨てる",
     left: "残り 6日",
@@ -176,11 +195,12 @@ export const floorItems: FloorItem[] = [
   },
 ];
 
+// mock 用のリアクション初期値。live は backend の journal_reactions を使う。
 const createInitialReactions = () => {
   const entries: Record<string, ReactionEntry> = {};
   floorItems.forEach((item, itemIndex) => {
     item.logs.forEach((_, logIndex) => {
-      entries[`${itemIndex}:${logIndex}`] = {
+      entries[`${item.id}:${logIndex}`] = {
         counts: {
           cheer: 4 + (((itemIndex + 2) * (logIndex + 3)) % 8),
           doubt: (itemIndex * 3 + logIndex) % 5,
@@ -202,6 +222,92 @@ export const calculateOdds = (doPool: number, noPool: number) => {
     doubt: Math.round((noPool / total) * 100),
   };
 };
+
+/** live モードの宣言カードを、賭場が求める表示形へ落とす。 */
+export const toFloorItem = (
+  entry: CanbleEntry,
+  nowMs: number,
+  streakByHandle: ReadonlyMap<string, number>,
+): FloorItem => ({
+  id: entry.card.id,
+  who: entry.card.owner_handle,
+  text: entry.card.body,
+  left: formatRemaining(entry.card.due_at, nowMs),
+  doPool: entry.card.do_points,
+  noPool: entry.card.no_points,
+  entries: entry.card.do_count + entry.card.no_count,
+  streak: streakByHandle.get(entry.card.owner_handle) ?? 0,
+  logs: entry.journals.map((journal) => journal.body),
+  myBet: entry.myBet?.side ?? null,
+  betAmount: entry.myBet?.amount ?? null,
+});
+
+const MOCK_RANK_ROWS: Record<"hits" | "done", readonly (readonly [string, string, string])[]> = {
+  hits: [
+    ["@yamada", "92", "12/13的中"],
+    ["@mio", "88", "9/10的中"],
+    ["@ken", "83", "7/8的中"],
+    ["@saki", "79", "6/8的中"],
+  ],
+  done: [
+    ["@mio", "6", "11/12達成・92%"],
+    ["@kenta", "5", "9/11達成・82%"],
+    ["@rui", "4", "8/10達成・80%"],
+    ["@you", "3", "7/10達成・70%"],
+  ],
+};
+
+/** 順位の 1 行は [handle, 主指標, 補足] の 3 つ組にそろえてから描く。 */
+export const toRankRows = (
+  tab: "hits" | "done",
+  rankings: CanbleRankings,
+): readonly (readonly [string, string, string])[] =>
+  tab === "hits"
+    ? rankings.bettors.map(
+        (row) =>
+          [
+            row.handle,
+            row.hit_rate.toString(),
+            `${row.hit_bets.toString()}/${row.settled_bets.toString()}的中`,
+          ] as const,
+      )
+    : rankings.owners.map(
+        (row) =>
+          [
+            row.handle,
+            row.current_streak.toString(),
+            `${row.achieved_declarations.toString()}/${row.settled_declarations.toString()}達成・${row.achievement_rate.toString()}%`,
+          ] as const,
+      );
+
+const DEADLINE_LABELS: Record<DeclarationDeadlineKind, string> = {
+  in_3_days: "3日後",
+  this_sunday_2359_jst: "今週の日曜 23:59",
+  end_of_month_jst: "今月末",
+};
+
+const REACTION_LABELS: Record<JournalReactionKind, string> = {
+  cheer: "応援",
+  doubt: "疑う",
+  free: "見てる",
+  trust: "信じる",
+};
+
+const REACTION_COUNTS: Record<JournalReactionKind, (journal: DeclarationJournal) => number> = {
+  cheer: (journal) => journal.cheer_count,
+  doubt: (journal) => journal.doubt_count,
+  free: (journal) => journal.free_count,
+  trust: (journal) => journal.trust_count,
+};
+
+const isEvidenceMimeType = (value: string): value is EvidenceMimeType =>
+  (evidenceMimeTypes as readonly string[]).includes(value);
+
+const Banner = ({ kind, text }: { kind: "error" | "info"; text: string }) => (
+  <p className={`banner banner--${kind}`} role={kind === "error" ? "alert" : "status"}>
+    {text}
+  </p>
+);
 
 const HOME_HINT: Record<HomeTheme, string> = {
   poster: "NEW 01：毎週の勝負をライブ／興行ポスターとして見せる本命案",
@@ -634,11 +740,19 @@ const EmptyView = ({ go }: { go: (view: ViewName) => void }) => (
 const DeclareView = ({
   text,
   setText,
-  go,
+  deadlineKind,
+  setDeadlineKind,
+  error,
+  pending,
+  onReview,
 }: {
   text: string;
   setText: (text: string) => void;
-  go: (view: ViewName) => void;
+  deadlineKind: DeclarationDeadlineKind;
+  setDeadlineKind: (kind: DeclarationDeadlineKind) => void;
+  error: string | null;
+  pending: boolean;
+  onReview: () => void;
 }) => (
   <section className="view view--declare is-on">
     <svg className="blob blob--declare" viewBox="0 0 100 100" aria-hidden="true">
@@ -669,36 +783,68 @@ const DeclareView = ({
       </div>
       <label className="field">
         <span className="field__label">期限</span>
-        <select defaultValue="14">
-          <option value="6">3日後</option>
-          <option value="14">今週の日曜 23:59</option>
-          <option value="30">今月末</option>
+        <select
+          value={deadlineKind}
+          onChange={(event) => setDeadlineKind(event.target.value as DeclarationDeadlineKind)}
+        >
+          {(Object.keys(DEADLINE_LABELS) as DeclarationDeadlineKind[]).map((kind) => (
+            <option value={kind} key={kind}>
+              {DEADLINE_LABELS[kind]}
+            </option>
+          ))}
         </select>
       </label>
-      <button className="btn btn--fill" onClick={() => go("check")}>
-        審査にかける
+      {error !== null && <Banner kind="error" text={error} />}
+      <button
+        className="btn btn--fill"
+        disabled={pending || text.trim().length === 0}
+        onClick={onReview}
+      >
+        {pending ? "審査中…" : "審査にかける"}
       </button>
       <p className="note">証明できない宣言は、受け付けられません。</p>
     </div>
   </section>
 );
 
-const CheckView = ({ text, go }: { text: string; go: (view: ViewName) => void }) => {
-  const [review, setReview] = useState<ReviewResult | null>(null);
+const CheckView = ({
+  text,
+  review,
+  error,
+  pending,
+  onPublish,
+  go,
+}: {
+  text: string;
+  review: CanbleReview | null;
+  error: string | null;
+  pending: boolean;
+  onPublish: () => void;
+  go: (view: ViewName) => void;
+}) => {
+  // 審査結果は live/mock どちらでも一拍おいて出す。演出であって判定そのものではない。
+  const [revealed, setRevealed] = useState(false);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: 審査対象が変わったら演出をやり直したいので text/review を deps に置く
   useEffect(() => {
-    setReview(null);
-    const timer = window.setTimeout(() => setReview(reviewDeclaration(text)), 1400);
+    setRevealed(false);
+    const timer = window.setTimeout(() => setRevealed(true), 1400);
     return () => window.clearTimeout(timer);
-  }, [text]);
+  }, [text, review]);
 
-  const rejected = review?.ok === false;
+  // live は backend の審査結果、mock は文言ヒューリスティックで見た目を再現する
+  const heuristic = useMemo(() => reviewDeclaration(text), [text]);
+  const rejected = review === null ? !heuristic.ok : review.status === "rejected";
+  const body = review?.body ?? text;
+  const reason =
+    review?.summary ?? (heuristic.ok ? "達成の基準が外から確認できません。" : heuristic.reason);
+  const proof = heuristic.ok ? heuristic.proof : "現地写真、または位置情報";
   return (
     <section
-      className={`view view--check is-on${review === null ? " is-reviewing" : rejected ? " is-reject" : " is-accept"}`}
+      className={`view view--check is-on${!revealed ? " is-reviewing" : rejected ? " is-reject" : " is-accept"}`}
       data-view="check"
     >
-      {review !== null && (
+      {revealed && (
         <div className="check__stamp" aria-hidden="true">
           {rejected ? "却下" : "ACCEPTED"}
         </div>
@@ -708,7 +854,7 @@ const CheckView = ({ text, go }: { text: string; go: (view: ViewName) => void })
       </svg>
       <div className="view__pad" aria-live="polite">
         <p className="step">2 / 2</p>
-        {review === null ? (
+        {!revealed ? (
           <div className="check__loading">
             <h2 className="h-2">
               審査中
@@ -723,8 +869,8 @@ const CheckView = ({ text, go }: { text: string; go: (view: ViewName) => void })
         ) : rejected ? (
           <>
             <p className="verdict verdict--reject">却下</p>
-            <blockquote className="quote">「{text || "やる気を出す"}」</blockquote>
-            <p className="reason">{review.reason}</p>
+            <blockquote className="quote">「{body || "やる気を出す"}」</blockquote>
+            <p className="reason">{reason}</p>
             <p className="muted">
               達成したかどうかを、誰も判定できません。
               <br />
@@ -737,10 +883,10 @@ const CheckView = ({ text, go }: { text: string; go: (view: ViewName) => void })
         ) : (
           <>
             <p className="verdict verdict--accept">受理</p>
-            <blockquote className="quote">「{text || "今週中にジムへ行く"}」</blockquote>
+            <blockquote className="quote">「{body || "今週中にジムへ行く"}」</blockquote>
             <div className="kv">
               <span className="kv__k">証拠の型</span>
-              <span className="kv__v">{review.proof}</span>
+              <span className="kv__v">{proof}</span>
             </div>
             <div className="kv">
               <span className="kv__k">判定</span>
@@ -751,8 +897,9 @@ const CheckView = ({ text, go }: { text: string; go: (view: ViewName) => void })
               <br />
               あなたは自分に賭けられません。
             </p>
-            <button className="btn btn--fill" onClick={() => go("odds")}>
-              賭場に出す
+            {error !== null && <Banner kind="error" text={error} />}
+            <button className="btn btn--fill" disabled={pending} onClick={onPublish}>
+              {pending ? "送信中…" : "賭場に出す"}
             </button>
           </>
         )}
@@ -761,51 +908,98 @@ const CheckView = ({ text, go }: { text: string; go: (view: ViewName) => void })
   );
 };
 
-const OddsView = ({ text, go }: { text: string; go: (view: ViewName) => void }) => (
-  <section className="view view--odds led-grid is-on">
-    <div className="odds__spotlight" aria-hidden="true" />
-    <div className="view__pad">
-      <div className="odds__slip">
-        <div className="odds__top">
-          <span>賭け総額 24,800P</span>
-          <span className="live">受付中</span>
+const OddsView = ({
+  text,
+  entry,
+  nowMs,
+  error,
+  pending,
+  onPostJournal,
+  go,
+}: {
+  text: string;
+  entry: CanbleEntry | null;
+  nowMs: number;
+  error: string | null;
+  pending: boolean;
+  onPostJournal: (body: string) => void;
+  go: (view: ViewName) => void;
+}) => {
+  const [journalBody, setJournalBody] = useState("");
+
+  const odds =
+    entry === null
+      ? { doOdds: 3.4, noOdds: 1.5, doubt: 68 }
+      : calculateOdds(entry.card.do_points, entry.card.no_points);
+  const pot = entry === null ? 24800 : entry.card.do_points + entry.card.no_points;
+  const dayCount = (entry?.journals.length ?? 3) + 1;
+
+  return (
+    <section className="view view--odds led-grid is-on">
+      <div className="odds__spotlight" aria-hidden="true" />
+      <div className="view__pad">
+        <div className="odds__slip">
+          <div className="odds__top">
+            <span>賭け総額 {pot.toLocaleString()}P</span>
+            <span className="live">受付中</span>
+          </div>
+          <p className="odds__label">{entry?.card.body ?? text ?? "今週中にジムへ行く"}</p>
+          <div className="odds__figure">
+            <span className="odds__num">{odds.doOdds.toFixed(1)}</span>
+            <span className="odds__unit">倍</span>
+          </div>
+          <p className="odds__delta">
+            {entry === null
+              ? "前回から +0.28"
+              : `${(entry.card.do_count + entry.card.no_count).toString()}人が参加`}
+          </p>
+          <p className="odds__doubt">
+            <b>{odds.doubt}</b>% が「無理でしょ」
+          </p>
+          <div className="odds__bar" aria-hidden="true">
+            <div className="odds__bar-do" style={{ width: `${(100 - odds.doubt).toString()}%` }} />
+          </div>
+          <p className="odds__time">
+            残り{" "}
+            <b>{entry === null ? "2日 14時間" : formatRemainingLong(entry.card.due_at, nowMs)}</b>
+          </p>
+          <hr className="rule" />
+          <p className="odds__whisper">誰がいくら賭けたかは、あなたには見えません。</p>
         </div>
-        <p className="odds__label">{text || "今週中にジムへ行く"}</p>
-        <div className="odds__figure">
-          <span className="odds__num">3.4</span>
-          <span className="odds__unit">倍</span>
+        <div className="journal">
+          <div className="journal__head">
+            <span className="journal__cap">今日の日誌</span>
+            <span className="journal__day">{dayCount}日目</span>
+          </div>
+          <textarea
+            rows={2}
+            value={journalBody}
+            onChange={(event) => setJournalBody(event.target.value)}
+            placeholder="今日の進捗を、正直に書く"
+          />
+          {error !== null && <Banner kind="error" text={error} />}
+          <button
+            className="btn"
+            disabled={pending || journalBody.trim().length === 0}
+            onClick={() => {
+              onPostJournal(journalBody.trim());
+              setJournalBody("");
+            }}
+          >
+            {pending ? "投稿中…" : "投稿する"}
+          </button>
+          <p className="note">1日1回まで。賭場で誰でも読める。</p>
         </div>
-        <p className="odds__delta">前回から +0.28</p>
-        <p className="odds__doubt">
-          <b>68</b>% が「無理でしょ」
-        </p>
-        <div className="odds__bar" aria-hidden="true">
-          <div className="odds__bar-do" style={{ width: "32%" }} />
-        </div>
-        <p className="odds__time">
-          残り <b>2日 14時間</b>
-        </p>
-        <hr className="rule" />
-        <p className="odds__whisper">誰がいくら賭けたかは、あなたには見えません。</p>
+        <button className="btn btn--fill" onClick={() => go("judge")}>
+          証拠を出す
+        </button>
       </div>
-      <div className="journal">
-        <div className="journal__head">
-          <span className="journal__cap">今日の日誌</span>
-          <span className="journal__day">4日目</span>
-        </div>
-        <textarea rows={2} placeholder="今日の進捗を、正直に書く" />
-        <button className="btn">投稿する</button>
-        <p className="note">1日1回まで。賭場で誰でも読める。</p>
-      </div>
-      <button className="btn btn--fill" onClick={() => go("judge")}>
-        証拠を出す
-      </button>
-    </div>
-    <svg className="blob blob--odds" viewBox="0 0 100 100" aria-hidden="true">
-      <use href="#chip" color="#FF1744" />
-    </svg>
-  </section>
-);
+      <svg className="blob blob--odds" viewBox="0 0 100 100" aria-hidden="true">
+        <use href="#chip" color="#FF1744" />
+      </svg>
+    </section>
+  );
+};
 
 const TableBackground = () => (
   <div className="floor__table" aria-hidden="true">
@@ -842,6 +1036,8 @@ const SlotModal = ({
   amount,
   setAmount,
   maxAmount,
+  error,
+  pending,
   onCancel,
   onConfirm,
 }: {
@@ -850,6 +1046,8 @@ const SlotModal = ({
   amount: number;
   setAmount: (v: number) => void;
   maxAmount: number;
+  error: string | null;
+  pending: boolean;
   onCancel: () => void;
   onConfirm: () => void;
 }) => {
@@ -974,12 +1172,13 @@ const SlotModal = ({
         <p className="slot__payout">
           的中なら <b>{payout.toLocaleString()}</b> P
         </p>
+        {error !== null && <Banner kind="error" text={error} />}
         <div className="slot__acts">
           <button className="btn" onClick={onCancel}>
             やめる
           </button>
-          <button className="btn btn--fill" onClick={onConfirm}>
-            この額で賭ける
+          <button className="btn btn--fill" disabled={pending} onClick={onConfirm}>
+            {pending ? "送信中…" : "この額で賭ける"}
           </button>
         </div>
       </div>
@@ -991,14 +1190,16 @@ const FloorView = ({
   density,
   tableOn,
   items,
+  notice,
   openSlot,
   openThread,
 }: {
   density: Density;
   tableOn: boolean;
-  items: FloorItem[];
-  openSlot: (index: number, side: BetSide) => void;
-  openThread: (index: number) => void;
+  items: readonly FloorItem[];
+  notice: { kind: "error" | "info"; text: string } | null;
+  openSlot: (id: string, side: BetSide) => void;
+  openThread: (id: string) => void;
 }) => (
   <section className="view view--floor is-on" data-skin="card" data-density={density}>
     <div className="floor__spotlight" aria-hidden="true" />
@@ -1011,12 +1212,13 @@ const FloorView = ({
       </p>
     </div>
     {tableOn && <TableBackground />}
+    {notice !== null && <Banner kind={notice.kind} text={notice.text} />}
     <ul className="floor__list">
       {items.map((item, index) => {
         const odds = calculateOdds(item.doPool, item.noPool);
         const done = item.myBet !== null;
         return (
-          <li className="floor__item" key={item.who}>
+          <li className="floor__item" key={item.id}>
             {done && (
               <span className={`floor__stake floor__stake--${item.myBet}`} aria-hidden="true">
                 <i />
@@ -1031,7 +1233,7 @@ const FloorView = ({
             </p>
             <p className="floor__text">{item.text}</p>
             <div className="floor__support" aria-hidden="true">
-              <i style={{ width: `${100 - odds.doubt}%` }} />
+              <i style={{ width: `${(100 - odds.doubt).toString()}%` }} />
             </div>
             <div className="floor__meta">
               <span className="floor__time">{item.left}</span>
@@ -1042,14 +1244,14 @@ const FloorView = ({
               <button
                 className={`bet bet--do ${item.myBet === "do" ? "is-picked" : ""}`}
                 disabled={done}
-                onClick={() => openSlot(index, "do")}
+                onClick={() => openSlot(item.id, "do")}
               >
                 やる<b className="floor__odds">{odds.doOdds.toFixed(2)}倍</b>
               </button>
               <button
                 className={`bet bet--no ${item.myBet === "no" ? "is-picked" : ""}`}
                 disabled={done}
-                onClick={() => openSlot(index, "no")}
+                onClick={() => openSlot(item.id, "no")}
               >
                 やらない<b className="floor__odds">{odds.noOdds.toFixed(2)}倍</b>
               </button>
@@ -1057,11 +1259,13 @@ const FloorView = ({
             {done && (
               <p className="floor__done">{item.betAmount}pt を賭けました。結果は締切に出ます。</p>
             )}
-            <p className="floor__latest">
-              <span className="floor__latest-day">{item.logs.length}日目</span>
-              {item.logs[0]}
-            </p>
-            <button className="floor__thread" onClick={() => openThread(index)}>
+            {item.logs.length > 0 && (
+              <p className="floor__latest">
+                <span className="floor__latest-day">{item.logs.length}日目</span>
+                {item.logs[0]}
+              </p>
+            )}
+            <button className="floor__thread" onClick={() => openThread(item.id)}>
               日誌を読む <b>{item.logs.length}</b>
             </button>
           </li>
@@ -1074,25 +1278,15 @@ const FloorView = ({
 const RankView = ({
   tab,
   setTab,
+  rows,
+  notice,
 }: {
   tab: "hits" | "done";
   setTab: (t: "hits" | "done") => void;
+  rows: readonly (readonly [string, string, string])[];
+  notice: string | null;
 }) => {
   const pieceByRank = { 1: "king", 2: "queen", 3: "bishop" } as const;
-  const rows =
-    tab === "hits"
-      ? [
-          ["@yamada", "92", "12/13的中"],
-          ["@mio", "88", "9/10的中"],
-          ["@ken", "83", "7/8的中"],
-          ["@saki", "79", "6/8的中"],
-        ]
-      : [
-          ["@mio", "6", "11/12達成・92%"],
-          ["@kenta", "5", "9/11達成・82%"],
-          ["@rui", "4", "8/10達成・80%"],
-          ["@you", "3", "7/10達成・70%"],
-        ];
   return (
     <section className="view view--rank is-on">
       <div className="rank__spotlight" aria-hidden="true" />
@@ -1119,6 +1313,7 @@ const RankView = ({
           </button>
         </div>
       </div>
+      {notice !== null && <Banner kind="info" text={notice} />}
       <div className="rank__podium">
         {[rows[1], rows[0], rows[2]].map((row, visualIndex) => {
           if (!row) return null;
@@ -1156,48 +1351,68 @@ const RankView = ({
 };
 
 const JudgeView = ({
-  submitted,
-  setSubmitted,
-  go,
+  fileName,
+  error,
+  pending,
+  onPickFile,
+  onJudge,
 }: {
-  submitted: boolean;
-  setSubmitted: (submitted: boolean) => void;
-  go: (view: ViewName) => void;
-}) => (
-  <section className="view view--judge is-on">
-    <div className="evidence__clips" aria-hidden="true">
-      <i />
-      <i />
-      <i />
-      <i />
-    </div>
-    <svg className="blob blob--judge" viewBox="0 0 100 100" aria-hidden="true">
-      <use href="#suit-club" />
-    </svg>
-    <div className="view__pad">
-      <h2 className="h-2">証拠を出す</h2>
-      <div className="kv">
-        <span className="kv__k">求められている証拠</span>
-        <span className="kv__v">ジムでの写真、または位置情報</span>
+  fileName: string | null;
+  error: string | null;
+  pending: boolean;
+  onPickFile: (file: File) => void;
+  onJudge: () => void;
+}) => {
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  return (
+    <section className="view view--judge is-on">
+      <div className="evidence__clips" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+        <i />
       </div>
-      <button
-        className={`dropzone${submitted ? " is-filled" : ""}`}
-        onClick={() => setSubmitted(true)}
-      >
-        {submitted ? "gym-entry.jpg を選択済み" : "タップして提出"}
-      </button>
-      {submitted && (
-        <>
-          <p className="muted">証拠を照合できます。一次判定へ進みます。</p>
-          <button className="btn btn--fill" onClick={() => go("result")}>
-            判定する
-          </button>
-        </>
-      )}
-      <p className="note">提出後、外した人だけが異議を申し立てられます。</p>
-    </div>
-  </section>
-);
+      <svg className="blob blob--judge" viewBox="0 0 100 100" aria-hidden="true">
+        <use href="#suit-club" />
+      </svg>
+      <div className="view__pad">
+        <h2 className="h-2">証拠を出す</h2>
+        <div className="kv">
+          <span className="kv__k">求められている証拠</span>
+          <span className="kv__v">ジムでの写真、または位置情報</span>
+        </div>
+        <input
+          className="visually-hidden"
+          ref={inputRef}
+          type="file"
+          accept={evidenceMimeTypes.join(",")}
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            if (file !== undefined) onPickFile(file);
+          }}
+        />
+        <button
+          className={`dropzone${fileName === null ? "" : " is-filled"}`}
+          disabled={pending}
+          onClick={() => inputRef.current?.click()}
+        >
+          {fileName ?? "タップして提出"}
+        </button>
+        {error !== null && <Banner kind="error" text={error} />}
+        {fileName !== null && (
+          <>
+            <p className="muted">証拠を照合できます。一次判定へ進みます。</p>
+            <button className="btn btn--fill" disabled={pending} onClick={onJudge}>
+              {pending ? "判定中…" : "判定する"}
+            </button>
+          </>
+        )}
+        <p className="note">提出後、外した人だけが異議を申し立てられます。</p>
+      </div>
+    </section>
+  );
+};
 
 const ResultView = ({
   text,
@@ -1238,67 +1453,141 @@ const ResultView = ({
 );
 
 export const App = () => {
+  const session: CanbleSession = useCanbleSession();
+  const isLive = session.mode === "live";
+
   const [view, setView] = useState<ViewName>("home");
   const [declareText, setDeclareText] = useState("今週中にジムへ行く");
+  const [deadlineKind, setDeadlineKind] = useState<DeclarationDeadlineKind>("this_sunday_2359_jst");
   const [density] = useState<Density>("loose");
   const [tableOn] = useState(true);
-  const [outcome] = useState<Outcome>("win");
-  const [pt, setPt] = useState(1200);
-  const [streak] = useState(3);
+  const [outcome, setOutcome] = useState<Outcome>("win");
+  const [mockPt, setMockPt] = useState(1200);
   const [homeTheme, setHomeTheme] = useState<HomeTheme>("poster");
   const [decorDensity, setDecorDensity] = useState(72);
   const [homeLightFade, setHomeLightFade] = useState(58);
-  const [submitted, setSubmitted] = useState(false);
+  const [evidenceFile, setEvidenceFile] = useState<File | null>(null);
   const [rankTab, setRankTab] = useState<"hits" | "done">("hits");
-  const [threadIndex, setThreadIndex] = useState<number | null>(null);
-  const [items, setFloorItems] = useState<FloorItem[]>(floorItems);
+  const [threadId, setThreadId] = useState<string | null>(null);
+  const [threadJournals, setThreadJournals] = useState<readonly DeclarationJournal[]>([]);
+  const [mockItems, setMockItems] = useState<FloorItem[]>(floorItems);
   const [reactions, setReactions] = useState<Record<string, ReactionEntry>>(createInitialReactions);
+  const [review, setReview] = useState<CanbleReview | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const [slotState, setSlotState] = useState<{
-    index: number;
+    id: string;
     side: BetSide;
     amount: number;
   } | null>(null);
 
-  const activeThread = useMemo(
-    () => (threadIndex === null ? null : items[threadIndex]),
-    [threadIndex, items],
+  // 残り時間表示のためだけの粗い時計。1分刻みで十分。
+  useEffect(() => {
+    const timer = setInterval(() => setNowMs(Date.now()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const streakByHandle = useMemo<ReadonlyMap<string, number>>(
+    () => new Map(session.rankings.owners.map((row) => [row.handle, row.current_streak])),
+    [session.rankings.owners],
   );
 
-  const go = (next: ViewName) => setView(next);
+  const items = useMemo<readonly FloorItem[]>(
+    () =>
+      isLive
+        ? session.entries.map((entry) => toFloorItem(entry, nowMs, streakByHandle))
+        : mockItems,
+    [isLive, mockItems, nowMs, session.entries, streakByHandle],
+  );
+
+  const rankRows = useMemo(
+    () => (isLive ? toRankRows(rankTab, session.rankings) : MOCK_RANK_ROWS[rankTab]),
+    [isLive, rankTab, session.rankings],
+  );
+
+  const pt = isLive ? (session.actor?.balance ?? 0) : mockPt;
+  const handle = session.actor?.handle ?? null;
+  const streak = isLive ? (handle === null ? 0 : (streakByHandle.get(handle) ?? 0)) : 3;
+
+  const myEntry = useMemo<CanbleEntry | null>(
+    () =>
+      handle === null
+        ? null
+        : (session.entries.find((entry) => entry.card.owner_handle === handle) ?? null),
+    [handle, session.entries],
+  );
+
+  const activeEntry = useMemo<CanbleEntry | null>(
+    () =>
+      threadId === null
+        ? null
+        : (session.entries.find((entry) => entry.card.id === threadId) ?? null),
+    [threadId, session.entries],
+  );
+
+  const activeItem = useMemo(
+    () => (threadId === null ? null : (items.find((item) => item.id === threadId) ?? null)),
+    [items, threadId],
+  );
+
+  const go = useCallback((next: ViewName) => {
+    setActionError(null);
+    setView(next);
+  }, []);
 
   // .bet を押すと即座に賭けず、まずスロットモーダルを開く
-  const openSlot = (index: number, side: BetSide) => {
-    const item = items[index];
+  const openSlot = (id: string, side: BetSide) => {
+    const item = items.find((candidate) => candidate.id === id);
     if (!item || item.myBet || pt < BET_UNIT) return;
+    setActionError(null);
     setSlotState({
-      index,
+      id,
       side,
       amount: BET_UNIT,
     });
   };
   const closeSlot = () => setSlotState(null);
-  const confirmSlot = () => {
+
+  const confirmSlot = async () => {
     if (!slotState) return;
-    const { index, side, amount } = slotState;
-    setFloorItems((prev) =>
-      prev.map((it, i) =>
-        i === index
-          ? {
-              ...it,
-              myBet: side,
-              betAmount: amount,
-              doPool: side === "do" ? it.doPool + amount : it.doPool,
-              noPool: side === "no" ? it.noPool + amount : it.noPool,
-            }
-          : it,
-      ),
-    );
-    setPt((p) => p - amount);
+    const { id, side, amount } = slotState;
+
+    if (!isLive) {
+      setMockItems((prev) =>
+        prev.map((it) =>
+          it.id === id
+            ? {
+                ...it,
+                myBet: side,
+                betAmount: amount,
+                doPool: side === "do" ? it.doPool + amount : it.doPool,
+                noPool: side === "no" ? it.noPool + amount : it.noPool,
+              }
+            : it,
+        ),
+      );
+      setMockPt((p) => p - amount);
+      closeSlot();
+      return;
+    }
+
+    setBusy(true);
+    const result = await session.actions.placeBet({ amount, declarationId: id, side });
+    setBusy(false);
+
+    if (!result.ok) {
+      setActionError(result.message);
+      return;
+    }
+
+    setActionError(null);
     closeSlot();
   };
 
-  const toggleReaction = (itemIndex: number, logIndex: number, reactionId: ReactionId) => {
-    const key = `${itemIndex}:${logIndex}`;
+  // mock 用のローカルリアクション。live は runReaction が backend に投げる。
+  const toggleReaction = (itemId: string, logIndex: number, reactionId: ReactionId) => {
+    const key = `${itemId}:${logIndex}`;
     setReactions((previous) => {
       const current = previous[key] ?? {
         counts: { cheer: 0, doubt: 0, free: 0, trust: 0 },
@@ -1317,18 +1606,172 @@ export const App = () => {
     });
   };
 
+  const runReview = async () => {
+    if (!isLive) {
+      setReview(null);
+      go("check");
+      return;
+    }
+
+    setBusy(true);
+    const result = await session.actions.reviewDeclaration({
+      body: declareText.trim(),
+      deadlineKind,
+    });
+    setBusy(false);
+
+    if (!result.ok) {
+      setActionError(result.message);
+      return;
+    }
+
+    setReview(result.value);
+    go("check");
+  };
+
+  const runPublish = async () => {
+    if (!isLive || review === null) {
+      go("odds");
+      return;
+    }
+
+    setBusy(true);
+    const result = await session.actions.publishDeclaration({
+      declarationId: review.declarationId,
+    });
+    setBusy(false);
+
+    if (!result.ok) {
+      setActionError(result.message);
+      return;
+    }
+
+    go("odds");
+  };
+
+  const runPostJournal = async (body: string) => {
+    if (!isLive) return;
+
+    if (myEntry === null) {
+      setActionError("賭場に出ている自分の宣言がありません。先に宣言してください。");
+      return;
+    }
+
+    setBusy(true);
+    const result = await session.actions.postJournal({ body, declarationId: myEntry.card.id });
+    setBusy(false);
+
+    setActionError(result.ok ? null : result.message);
+  };
+
+  const pickEvidence = (file: File) => {
+    if (!isEvidenceMimeType(file.type)) {
+      setActionError("JPEG / PNG / WebP のみ提出できます。");
+      return;
+    }
+    setActionError(null);
+    setEvidenceFile(file);
+  };
+
+  const runJudge = async () => {
+    if (!isLive) {
+      setOutcome("win");
+      go("result");
+      return;
+    }
+
+    if (myEntry === null) {
+      setActionError("賭場に出ている自分の宣言がありません。先に宣言してください。");
+      return;
+    }
+
+    if (evidenceFile === null) {
+      setActionError("先に証拠の画像を選んでください。");
+      return;
+    }
+
+    if (!isEvidenceMimeType(evidenceFile.type)) {
+      setActionError("JPEG / PNG / WebP のみ提出できます。");
+      return;
+    }
+
+    setBusy(true);
+    const submitResult = await session.actions.submitEvidence({
+      contentType: evidenceFile.type,
+      declarationId: myEntry.card.id,
+      file: evidenceFile,
+    });
+
+    if (!submitResult.ok) {
+      setBusy(false);
+      setActionError(submitResult.message);
+      return;
+    }
+
+    const judgeResult = await session.actions.judgeDeclaration({
+      declarationId: myEntry.card.id,
+    });
+    setBusy(false);
+
+    if (!judgeResult.ok) {
+      setActionError(judgeResult.message);
+      return;
+    }
+
+    setOutcome(judgeResult.value.outcome === "achieved" ? "win" : "lose");
+    go("result");
+  };
+
+  const runReaction = async (journalId: string, reaction: JournalReactionKind) => {
+    if (!isLive) return;
+
+    setBusy(true);
+    const result = await session.actions.reactToJournal({ journalId, reaction });
+    setBusy(false);
+
+    setActionError(result.ok ? null : result.message);
+  };
+
+  // 日誌スレッドを開いている間だけ realtime を張る。
+  // deps は subscribeJournals（bootstrap 依存で不変）と threadId だけに絞る。
+  // entries を deps に含めると、購読 → setEntries → 再購読 のループになる。
+  const { subscribeJournals } = session.actions;
+
+  useEffect(() => {
+    if (!isLive || threadId === null) {
+      setThreadJournals([]);
+      return;
+    }
+
+    return subscribeJournals(threadId, setThreadJournals);
+  }, [isLive, subscribeJournals, threadId]);
+
+  // 最初のスナップショットが realtime から届くまでは、賭場が持っている分を出す
+  const threadList = threadJournals.length > 0 ? threadJournals : (activeEntry?.journals ?? []);
+
   // Escで閉じる。他の.sheet系と同じ3経路（Esc・背景クリック・明示ボタン）を揃える
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       if (slotState) setSlotState(null);
-      else if (threadIndex !== null) setThreadIndex(null);
+      else if (threadId !== null) setThreadId(null);
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [slotState, threadIndex]);
+  }, [slotState, threadId]);
 
   const mineView = view === "floor" || view === "rank" || view === "home" ? "empty" : view;
+  const slotItem = slotState === null ? null : (items.find((it) => it.id === slotState.id) ?? null);
+
+  const floorNotice = useMemo<{ kind: "error" | "info"; text: string } | null>(() => {
+    if (session.error !== null) return { kind: "error", text: session.error };
+    if (actionError !== null) return { kind: "error", text: actionError };
+    if (session.pending) return { kind: "info", text: "賭場を読み込んでいます…" };
+    if (isLive && items.length === 0) {
+      return { kind: "info", text: "まだ賭場に宣言がありません。最初の宣言をしてください。" };
+    }
+    return null;
+  }, [actionError, isLive, items.length, session.error, session.pending]);
 
   return (
     <>
@@ -1339,7 +1782,7 @@ export const App = () => {
             <h1 className="wordmark">CANBLE</h1>
             <p className="tagline">応援されるより、疑われたほうが人は動く。</p>
           </div>
-          <p className="stamp">REACT MOCK&nbsp;/&nbsp;v0.1</p>
+          <p className="stamp">{isLive ? "LIVE" : "REACT MOCK"}&nbsp;/&nbsp;v0.1</p>
         </header>
         <div className="stage__body">
           <div
@@ -1357,22 +1800,67 @@ export const App = () => {
               )}{" "}
               {view === "empty" && <EmptyView go={go} />}{" "}
               {view === "declare" && (
-                <DeclareView text={declareText} setText={setDeclareText} go={go} />
+                <DeclareView
+                  text={declareText}
+                  setText={setDeclareText}
+                  deadlineKind={deadlineKind}
+                  setDeadlineKind={setDeadlineKind}
+                  error={actionError}
+                  pending={busy}
+                  onReview={() => void runReview()}
+                />
               )}{" "}
-              {view === "check" && <CheckView text={declareText} go={go} />}{" "}
-              {view === "odds" && <OddsView text={declareText} go={go} />}{" "}
+              {view === "check" && (
+                <CheckView
+                  text={declareText}
+                  review={review}
+                  error={actionError}
+                  pending={busy}
+                  onPublish={() => void runPublish()}
+                  go={go}
+                />
+              )}{" "}
+              {view === "odds" && (
+                <OddsView
+                  text={declareText}
+                  entry={myEntry}
+                  nowMs={nowMs}
+                  error={actionError}
+                  pending={busy}
+                  onPostJournal={(body) => void runPostJournal(body)}
+                  go={go}
+                />
+              )}{" "}
               {view === "floor" && (
                 <FloorView
                   density={density}
                   tableOn={tableOn}
                   items={items}
+                  notice={floorNotice}
                   openSlot={openSlot}
-                  openThread={setThreadIndex}
+                  openThread={setThreadId}
                 />
               )}{" "}
-              {view === "rank" && <RankView tab={rankTab} setTab={setRankTab} />}{" "}
+              {view === "rank" && (
+                <RankView
+                  tab={rankTab}
+                  setTab={setRankTab}
+                  rows={rankRows}
+                  notice={
+                    isLive && rankRows.length === 0
+                      ? "決済済みの宣言がまだないので、ランキングは空です。"
+                      : null
+                  }
+                />
+              )}{" "}
               {view === "judge" && (
-                <JudgeView submitted={submitted} setSubmitted={setSubmitted} go={go} />
+                <JudgeView
+                  fileName={evidenceFile?.name ?? null}
+                  error={actionError}
+                  pending={busy}
+                  onPickFile={pickEvidence}
+                  onJudge={() => void runJudge()}
+                />
               )}{" "}
               {view === "result" && <ResultView text={declareText} outcome={outcome} go={go} />}
             </div>
@@ -1403,29 +1891,26 @@ export const App = () => {
               </button>
             </nav>
 
-            {slotState &&
-              (() => {
-                const item = items[slotState.index];
-                if (!item) return null;
-                return (
-                  <SlotModal
-                    item={item}
-                    side={slotState.side}
-                    amount={slotState.amount}
-                    maxAmount={Math.max(BET_UNIT, pt)}
-                    setAmount={(v) => setSlotState((s) => (s ? { ...s, amount: v } : s))}
-                    onCancel={closeSlot}
-                    onConfirm={confirmSlot}
-                  />
-                );
-              })()}
+            {slotState !== null && slotItem !== null && (
+              <SlotModal
+                item={slotItem}
+                side={slotState.side}
+                amount={slotState.amount}
+                maxAmount={Math.max(BET_UNIT, pt)}
+                error={actionError}
+                pending={busy}
+                setAmount={(v) => setSlotState((s) => (s ? { ...s, amount: v } : s))}
+                onCancel={closeSlot}
+                onConfirm={() => void confirmSlot()}
+              />
+            )}
 
-            {activeThread && (
+            {activeItem !== null && (
               // biome-ignore lint/a11y/noStaticElementInteractions: 背景クリックで閉じる、Esc・×ボタンの3経路のうちの1つ
               // biome-ignore lint/a11y/useKeyWithClickEvents: キーボードでの閉じ方はEscで別途対応済み（documentのkeydownリスナー）
               <div
                 className="sheet"
-                onClick={(e) => e.target === e.currentTarget && setThreadIndex(null)}
+                onClick={(e) => e.target === e.currentTarget && setThreadId(null)}
               >
                 <div
                   className="sheet__panel"
@@ -1435,45 +1920,72 @@ export const App = () => {
                 >
                   <div className="sheet__head">
                     <div>
-                      <p className="sheet__who">{activeThread.who}</p>
+                      <p className="sheet__who">{activeItem.who}</p>
                       <p className="sheet__text" id="thread-declare">
-                        {activeThread.text}
+                        {activeItem.text}
                       </p>
                     </div>
                     <button
                       className="sheet__close"
-                      onClick={() => setThreadIndex(null)}
+                      onClick={() => setThreadId(null)}
                       aria-label="閉じる"
                     >
                       ×
                     </button>
                   </div>
                   <ul className="sheet__list">
-                    {activeThread.logs.map((log, index) => {
-                      const entry = reactions[`${threadIndex}:${index}`] ?? {
-                        counts: { cheer: 0, doubt: 0, free: 0, trust: 0 },
-                        picked: null,
-                      };
-                      return (
-                        <li className="thread-item" key={log}>
-                          <p className="thread-item__day">{index + 1}日目</p>
-                          <p className="thread-item__text">{log}</p>
-                          <div className="thread-item__reactions">
-                            {REACTIONS.map((reaction) => (
-                              <button
-                                className={`reaction${entry.picked === reaction.id ? " is-picked" : ""}`}
-                                key={reaction.id}
-                                aria-pressed={entry.picked === reaction.id}
-                                onClick={() => toggleReaction(threadIndex ?? 0, index, reaction.id)}
-                              >
-                                {reaction.label}
-                                <b>{entry.counts[reaction.id]}</b>
-                              </button>
-                            ))}
-                          </div>
-                        </li>
-                      );
-                    })}
+                    {isLive
+                      ? threadList.map((journal, index) => (
+                          <li className="thread-item" key={journal.id}>
+                            <p className="thread-item__day">{threadList.length - index}日目</p>
+                            <p className="thread-item__text">{journal.body}</p>
+                            <div className="thread-item__reactions">
+                              {(Object.keys(REACTION_LABELS) as JournalReactionKind[]).map(
+                                (reaction) => (
+                                  <button
+                                    className={`reaction${
+                                      journal.caller_reaction === reaction ? " is-picked" : ""
+                                    }`}
+                                    disabled={busy}
+                                    key={reaction}
+                                    aria-pressed={journal.caller_reaction === reaction}
+                                    onClick={() => void runReaction(journal.id, reaction)}
+                                  >
+                                    {REACTION_LABELS[reaction]}
+                                    <b>{REACTION_COUNTS[reaction](journal)}</b>
+                                  </button>
+                                ),
+                              )}
+                            </div>
+                          </li>
+                        ))
+                      : activeItem.logs.map((log, index) => {
+                          const entry = reactions[`${activeItem.id}:${index}`] ?? {
+                            counts: { cheer: 0, doubt: 0, free: 0, trust: 0 },
+                            picked: null,
+                          };
+                          return (
+                            <li className="thread-item" key={log}>
+                              <p className="thread-item__day">{index + 1}日目</p>
+                              <p className="thread-item__text">{log}</p>
+                              <div className="thread-item__reactions">
+                                {REACTIONS.map((reaction) => (
+                                  <button
+                                    className={`reaction${entry.picked === reaction.id ? " is-picked" : ""}`}
+                                    key={reaction.id}
+                                    aria-pressed={entry.picked === reaction.id}
+                                    onClick={() =>
+                                      toggleReaction(activeItem.id, index, reaction.id)
+                                    }
+                                  >
+                                    {reaction.label}
+                                    <b>{entry.counts[reaction.id]}</b>
+                                  </button>
+                                ))}
+                              </div>
+                            </li>
+                          );
+                        })}
                   </ul>
                 </div>
               </div>
@@ -1485,6 +1997,14 @@ export const App = () => {
             <p className="demopanel__note">
               端末の外にある開発用パネル。実際のアプリには存在しません。
             </p>
+            <div className="demopanel__group">
+              <p className="demopanel__cap">接続</p>
+              <p className="demopanel__hint">
+                {isLive
+                  ? `Supabase 接続中${handle === null ? "" : ` / ${handle}`}`
+                  : "VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY が無いためモック表示"}
+              </p>
+            </div>
             <div className="demopanel__group">
               <p className="demopanel__cap">NEW：構図から異なるホーム8案</p>
               <div className="demopanel__jump">

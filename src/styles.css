@@ -2719,6 +2719,33 @@ select option {
   background: #000;
 }
 
+/* ---------- backend 由来の通知帯 ---------- */
+/* stable code を落とした一文をそのまま出す。伸びても卓を押し出さないよう自前で折り返す */
+.banner {
+  border: 1.5px solid var(--gold-dim);
+  background: #0e0f10;
+  color: var(--dust);
+  font-size: 12px;
+  line-height: 1.5;
+  padding: var(--s-2) var(--s-3);
+  margin: var(--s-3) 0 0;
+  word-break: break-word;
+}
+.banner--error {
+  border-color: var(--lose);
+  color: var(--chalk);
+}
+
+/* ファイル選択は .dropzone のボタン見た目に寄せるので、input 自体は隠す */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* ---------- 画面遷移図 ---------- */
 .flowmap {
   margin-top: var(--s-7);

@@ -63,6 +63,7 @@
           ];
 
           commonPackages = with pkgs; [
+            git
             cargo-tauri
             jdk17_headless
             nodejs_22
