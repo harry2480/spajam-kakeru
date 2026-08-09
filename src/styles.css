@@ -4742,11 +4742,16 @@ select option {
   filter: blur(3px);
   -webkit-mask-image: linear-gradient(
     to bottom,
-    #000 0 72%,
-    rgba(0, 0, 0, 0.88) 82%,
-    transparent 100%
+    #000 0 var(--home-light-fade, 58%),
+    rgba(0, 0, 0, 0.88) calc(var(--home-light-fade, 58%) + 10%),
+    transparent calc(var(--home-light-fade, 58%) + 28%)
   );
-  mask-image: linear-gradient(to bottom, #000 0 72%, rgba(0, 0, 0, 0.88) 82%, transparent 100%);
+  mask-image: linear-gradient(
+    to bottom,
+    #000 0 var(--home-light-fade, 58%),
+    rgba(0, 0, 0, 0.88) calc(var(--home-light-fade, 58%) + 10%),
+    transparent calc(var(--home-light-fade, 58%) + 28%)
+  );
 }
 .after__table {
   z-index: 1;

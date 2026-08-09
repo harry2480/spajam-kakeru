@@ -1090,6 +1090,7 @@ export const App = () => {
   const [streak] = useState(3);
   const [homeTheme, setHomeTheme] = useState<HomeTheme>("poster");
   const [decorDensity, setDecorDensity] = useState(72);
+  const [homeLightFade, setHomeLightFade] = useState(58);
   const [submitted, setSubmitted] = useState(false);
   const [rankTab, setRankTab] = useState<"hits" | "done">("hits");
   const [threadIndex, setThreadIndex] = useState<number | null>(null);
@@ -1163,7 +1164,15 @@ export const App = () => {
           <p className="stamp">REACT MOCK&nbsp;/&nbsp;v0.1</p>
         </header>
         <div className="stage__body">
-          <div className="phone" style={{ "--decor": decorDensity / 100 } as CSSProperties}>
+          <div
+            className="phone"
+            style={
+              {
+                "--decor": decorDensity / 100,
+                "--home-light-fade": `${homeLightFade}%`,
+              } as CSSProperties
+            }
+          >
             <div className="phone__screen">
               {view === "home" && (
                 <HomeView theme={homeTheme} pt={pt} streak={streak} live={items.length} go={go} />
@@ -1347,6 +1356,25 @@ export const App = () => {
               <div className="prop-scale">
                 <span>静か</span>
                 <span>賑やか</span>
+              </div>
+            </div>
+            <div className="demopanel__group">
+              <label className="prop-control" htmlFor="home-light-fade">
+                <span>ホーム照明の消え始め</span>
+                <output>{homeLightFade}%</output>
+              </label>
+              <input
+                id="home-light-fade"
+                className="prop-range"
+                type="range"
+                min="42"
+                max="70"
+                value={homeLightFade}
+                onChange={(event) => setHomeLightFade(Number(event.target.value))}
+              />
+              <div className="prop-scale">
+                <span>上で消す</span>
+                <span>下まで残す</span>
               </div>
             </div>
             <div className="demopanel__group">
