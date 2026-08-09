@@ -204,6 +204,22 @@ const SvgDefs = () => (
           d="M12 2.2a4.2 4.2 0 0 0-3.4 6.7A4.2 4.2 0 1 0 7.8 17c1.1 0 2-.4 2.7-1.1-.2 2.2-1 3.8-2.1 4.9h7.2c-1.1-1.1-1.9-2.7-2.1-4.9.7.7 1.6 1.1 2.7 1.1a4.2 4.2 0 1 0-.8-8.1A4.2 4.2 0 0 0 12 2.2z"
         />
       </g>
+      <g id="chess-king" fill="currentColor">
+        <path d="M29 2h6v7h7v6h-7v8h-6v-8h-7V9h7z" />
+        <path d="M22 24h20l6 10-8 15H24l-8-15z" />
+        <path d="M20 47h24l4 8H16zM13 57h38v9H13z" />
+      </g>
+      <g id="chess-queen" fill="currentColor">
+        <circle cx="13" cy="12" r="4" />
+        <circle cx="32" cy="6" r="4" />
+        <circle cx="51" cy="12" r="4" />
+        <path d="m12 18 10 12 10-17 10 17 10-12-7 30H19z" />
+        <path d="M18 47h28l4 8H14zM11 57h42v9H11z" />
+      </g>
+      <g id="chess-bishop" fill="currentColor">
+        <path d="M32 5c10 8 15 15 15 23 0 7-5 12-11 14l-4-9 7-13-10 10-4-9 5-15z" />
+        <path d="M23 39h18l6 16H17zM13 57h38v9H13z" />
+      </g>
     </defs>
   </svg>
 );
@@ -922,6 +938,7 @@ const RankView = ({
   tab: "hits" | "done";
   setTab: (t: "hits" | "done") => void;
 }) => {
+  const pieceByRank = { 1: "king", 2: "queen", 3: "bishop" } as const;
   const rows =
     tab === "hits"
       ? [
@@ -946,7 +963,7 @@ const RankView = ({
           <use href="#suit-diamond" x="56" />
           <use href="#suit-club" x="84" />
         </svg>
-        <h2 className="h-3">勝負師たちの席次</h2>
+        <h2 className="h-3">ランキング</h2>
         <div className="rank__segs">
           <button
             className={`rank__seg${tab === "hits" ? " is-on" : ""}`}
@@ -961,9 +978,6 @@ const RankView = ({
             宣言達成
           </button>
         </div>
-        <p className="rank__note">
-          {tab === "hits" ? "他人の宣言をどれだけ言い当てたか" : "言ったことをどれだけやり切ったか"}
-        </p>
       </div>
       <div className="rank__podium">
         {[rows[1], rows[0], rows[2]].map((row, visualIndex) => {
@@ -971,6 +985,9 @@ const RankView = ({
           const rank = visualIndex === 0 ? 2 : visualIndex === 1 ? 1 : 3;
           return (
             <div className={`rank__seat rank__seat--${rank}`} key={`podium-${row[0]}`}>
+              <svg className="rank__piece" viewBox="0 0 64 72" aria-hidden="true">
+                <use href={`#chess-${pieceByRank[rank]}`} />
+              </svg>
               <span>{rank}</span>
               <b>{row[0]}</b>
               <strong>
@@ -1221,7 +1238,7 @@ export const App = () => {
                 className={`tab${view === "rank" ? " is-on" : ""}`}
                 onClick={() => go("rank")}
               >
-                順位
+                ランキング
               </button>
             </nav>
 
@@ -1406,7 +1423,7 @@ export const App = () => {
                         check: "審査",
                         odds: "オッズ",
                         floor: "賭場",
-                        rank: "順位",
+                        rank: "ランキング",
                         judge: "証拠",
                         result: "結果",
                       }[item]

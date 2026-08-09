@@ -4423,30 +4423,39 @@ select option {
   box-shadow: 5px 0 0 #3f3210;
   text-align: center;
 }
-.rank__seat::before {
-  content: "";
+.rank__piece {
   position: absolute;
   left: 50%;
-  top: -42px;
+  top: -62px;
   width: 58px;
-  height: 34px;
+  height: 66px;
   transform: translateX(-50%);
-  border-radius: 50%;
-  background: var(--seat-chip, #b5952d);
-  border: 7px dashed #eee8d9;
-  box-shadow: 0 9px 12px rgba(0, 0, 0, 0.64);
+  overflow: visible;
+  color: #c9a227;
+  filter:
+    drop-shadow(0 3px 0 #5e4810)
+    drop-shadow(0 10px 8px rgba(0, 0, 0, 0.72));
 }
 .rank__seat--1 {
   height: 146px;
-  --seat-chip: var(--amber);
 }
 .rank__seat--2 {
   height: 112px;
-  --seat-chip: var(--lose);
+}
+.rank__seat--2 .rank__piece {
+  color: #d9d1bd;
+  filter:
+    drop-shadow(0 3px 0 #615c50)
+    drop-shadow(0 10px 8px rgba(0, 0, 0, 0.72));
 }
 .rank__seat--3 {
   height: 92px;
-  --seat-chip: var(--win);
+}
+.rank__seat--3 .rank__piece {
+  color: #a78b58;
+  filter:
+    drop-shadow(0 3px 0 #4b351e)
+    drop-shadow(0 10px 8px rgba(0, 0, 0, 0.72));
 }
 .rank__seat > span {
   position: absolute;
@@ -4526,6 +4535,12 @@ select option {
 .tab {
   position: relative;
   color: #66551a;
+  white-space: nowrap;
+}
+.tab:last-child {
+  padding-inline: 6px;
+  font-size: 12px;
+  letter-spacing: 0.02em;
 }
 .tab.is-on {
   color: var(--amber);
