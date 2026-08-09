@@ -684,24 +684,6 @@ select option {
   color: var(--chalk);
 }
 
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s-2);
-  margin: calc(var(--s-4) * -1 + var(--s-2)) 0 var(--s-4);
-}
-.chip {
-  border: 1.5px solid var(--gold-dim);
-  background: transparent;
-  color: var(--dust);
-  padding: var(--s-2);
-  font-size: 12px; /* タップ領域を確保 */
-}
-.chip--bad {
-  border-color: var(--lose);
-  color: var(--lose);
-}
-
 /* ---------- 審査結果 ---------- */
 .verdict {
   font-family: "Inter", "Zen Kaku Gothic New";

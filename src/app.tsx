@@ -653,20 +653,9 @@ const DeclareView = ({
           rows={3}
           value={text}
           onChange={(event) => setText(event.target.value)}
-          placeholder="例）今週中にジムへ行く"
+          placeholder="達成したい目標を入力"
         />
       </label>
-      <div className="chips">
-        <button className="chip" onClick={() => setText("今週中にジムへ行く")}>
-          今週中にジムへ行く
-        </button>
-        <button className="chip" onClick={() => setText("金曜までに履歴書を出す")}>
-          金曜までに履歴書を出す
-        </button>
-        <button className="chip chip--bad" onClick={() => setText("やる気を出す")}>
-          やる気を出す
-        </button>
-      </div>
       <label className="field">
         <span className="field__label">期限</span>
         <select defaultValue="14">
@@ -700,7 +689,7 @@ const CheckView = ({ text, go }: { text: string; go: (view: ViewName) => void })
     >
       {review !== null && (
         <div className="check__stamp" aria-hidden="true">
-          {rejected ? "却下" : "ACCEPTED"}
+          {rejected ? "REJECT" : "ACCEPTED"}
         </div>
       )}
       <svg className="blob blob--check" viewBox="0 0 100 100" aria-hidden="true">
@@ -1239,7 +1228,7 @@ const ResultView = ({
 
 export const App = () => {
   const [view, setView] = useState<ViewName>("home");
-  const [declareText, setDeclareText] = useState("今週中にジムへ行く");
+  const [declareText, setDeclareText] = useState("");
   const [density] = useState<Density>("loose");
   const [tableOn] = useState(true);
   const [outcome] = useState<Outcome>("win");
