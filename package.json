@@ -11,6 +11,8 @@
     "backend:bootstrap-concurrency": "pnpm exec tsx scripts/backend-bootstrap-concurrency.mts",
     "backend:db:reset": "pnpm exec supabase db reset",
     "backend:db:test": "pnpm exec supabase test db --db-url postgresql://postgres:postgres@127.0.0.1:54322/postgres",
+    "backend:evidence:concurrency": "pnpm exec tsx scripts/backend-evidence-concurrency.mts",
+    "backend:evidence:smoke": "pnpm exec tsx scripts/backend-evidence-smoke.mts",
     "backend:functions:serve": "pnpm exec supabase functions serve --env-file .env",
     "backend:smoke": "pnpm exec tsx scripts/backend-smoke.mts",
     "backend:types": "pnpm exec tsx scripts/generate-database-types.mts",

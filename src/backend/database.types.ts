@@ -48,6 +48,57 @@ export type Database = {
           },
         ];
       };
+      declaration_results: {
+        Row: {
+          declaration_id: string;
+          outcome: Database["public"]["Enums"]["declaration_outcome"];
+          settled_at: string;
+          settlement_reason: string;
+          settlement_source: string;
+          top_do_bettor_id: string | null;
+          top_no_bettor_id: string | null;
+          transaction_id: string;
+          winning_side: Database["public"]["Enums"]["bet_side"];
+        };
+        Insert: {
+          declaration_id: string;
+          outcome: Database["public"]["Enums"]["declaration_outcome"];
+          settled_at?: string;
+          settlement_reason: string;
+          settlement_source: string;
+          top_do_bettor_id?: string | null;
+          top_no_bettor_id?: string | null;
+          transaction_id: string;
+          winning_side: Database["public"]["Enums"]["bet_side"];
+        };
+        Update: {
+          declaration_id?: string;
+          outcome?: Database["public"]["Enums"]["declaration_outcome"];
+          settled_at?: string;
+          settlement_reason?: string;
+          settlement_source?: string;
+          top_do_bettor_id?: string | null;
+          top_no_bettor_id?: string | null;
+          transaction_id?: string;
+          winning_side?: Database["public"]["Enums"]["bet_side"];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "declaration_results_declaration_id_fkey";
+            columns: ["declaration_id"];
+            isOneToOne: true;
+            referencedRelation: "declaration_cards";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "declaration_results_declaration_id_fkey";
+            columns: ["declaration_id"];
+            isOneToOne: true;
+            referencedRelation: "declarations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       declaration_stats: {
         Row: {
           created_at: string;
@@ -149,6 +200,54 @@ export type Database = {
           status?: Database["public"]["Enums"]["declaration_state"];
         };
         Relationships: [];
+      };
+      evidence_submissions: {
+        Row: {
+          bucket_id: string;
+          declaration_id: string;
+          id: string;
+          mime_type: string;
+          owner_id: string;
+          size_bytes: number;
+          storage_path: string;
+          submitted_at: string;
+        };
+        Insert: {
+          bucket_id?: string;
+          declaration_id: string;
+          id?: string;
+          mime_type: string;
+          owner_id: string;
+          size_bytes: number;
+          storage_path: string;
+          submitted_at?: string;
+        };
+        Update: {
+          bucket_id?: string;
+          declaration_id?: string;
+          id?: string;
+          mime_type?: string;
+          owner_id?: string;
+          size_bytes?: number;
+          storage_path?: string;
+          submitted_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "evidence_submissions_declaration_id_fkey";
+            columns: ["declaration_id"];
+            isOneToOne: true;
+            referencedRelation: "declaration_cards";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "evidence_submissions_declaration_id_fkey";
+            columns: ["declaration_id"];
+            isOneToOne: true;
+            referencedRelation: "declarations";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       journal_reaction_stats: {
         Row: {
@@ -426,11 +525,29 @@ export type Database = {
         Args: { p_journal_id: string; p_reaction: string; p_request_id: string };
         Returns: Json;
       };
+      settle_declaration: {
+        Args: {
+          p_declaration_id: string;
+          p_outcome: string;
+          p_reason: string;
+          p_request_id: string;
+        };
+        Returns: Json;
+      };
+      submit_evidence: {
+        Args: {
+          p_declaration_id: string;
+          p_object_path: string;
+          p_request_id: string;
+        };
+        Returns: Json;
+      };
       update_my_profile_handle: { Args: { p_handle: string }; Returns: Json };
     };
     Enums: {
       bet_side: "do" | "no";
       declaration_deadline_kind: "in_3_days" | "this_sunday_2359_jst" | "end_of_month_jst";
+      declaration_outcome: "achieved" | "failed";
       declaration_state:
         | "draft_review"
         | "rejected"
@@ -566,6 +683,7 @@ export const Constants = {
     Enums: {
       bet_side: ["do", "no"],
       declaration_deadline_kind: ["in_3_days", "this_sunday_2359_jst", "end_of_month_jst"],
+      declaration_outcome: ["achieved", "failed"],
       declaration_state: [
         "draft_review",
         "rejected",

@@ -103,8 +103,8 @@ select throws_ok(
      where id = ((select response ->> 'declarationId' from approved_review))::uuid
   $$,
   '23514',
-  'invalid declaration state transition: open -> settled',
-  'open declarations still reject a direct settled transition'
+  'new row for relation "declarations" violates check constraint "declarations_check1"',
+  'open declarations cannot be marked settled without the settled-state columns populated'
 );
 
 set local role authenticated;
