@@ -1,0 +1,14 @@
+revoke all on table public.profiles from anon;
+revoke all on table public.profiles from authenticated;
+revoke all on all tables in schema private from public;
+revoke all on all tables in schema private from anon;
+revoke all on all tables in schema private from authenticated;
+revoke usage on schema private from public;
+revoke usage on schema private from anon;
+revoke usage on schema private from authenticated;
+revoke execute on all functions in schema private from public;
+revoke execute on all functions in schema private from anon;
+revoke execute on all functions in schema private from authenticated;
+revoke execute on function public.bootstrap_points(uuid) from public;
+revoke execute on function public.bootstrap_points(uuid) from anon;
+grant execute on function public.bootstrap_points(uuid) to authenticated;

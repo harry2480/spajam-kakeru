@@ -51,7 +51,7 @@ describe("prepareTauriDevEnvironment", () => {
       VITE_HOST: desktopViteHost,
       VITE_PORT: tauriFrontendPort,
     });
-    expect(result.viteEnvironment.TAURI_DEV_HOST).toBeUndefined();
+    expect(Object.hasOwn(result.viteEnvironment, "TAURI_DEV_HOST")).toBe(false);
   });
 
   it("skips adb reverse and preserves desktop host hints outside Android", () => {
@@ -69,7 +69,9 @@ describe("prepareTauriDevEnvironment", () => {
 
     expect(execFileSyncImpl).not.toHaveBeenCalled();
     expect(result.forwardedPorts).toEqual([]);
-    expect(result.viteEnvironment.TAURI_DEV_HOST).toBe("192.168.0.7");
+    expect(result.viteEnvironment).toMatchObject({
+      TAURI_DEV_HOST: "192.168.0.7",
+    });
   });
 });
 
