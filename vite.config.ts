@@ -11,6 +11,8 @@ const vitePort = Number(process.env[vitePortKey] ?? "1420");
 const viteHmrPort = Number(process.env[viteHmrPortKey] ?? "1422");
 
 const viteConfig = defineConfig({
+  // GitHub Pages の /murideshou/ と、固定版 /versions/<id>/ の双方で同じ成果物を開ける。
+  base: "./",
   plugins: [react()],
   clearScreen: false,
   server: {

@@ -1,6 +1,6 @@
 /* biome-ignore-all lint/a11y/useButtonType: this mock contains no forms; every button is an action */
 /* biome-ignore-all lint/correctness/useUniqueElementIds: SVG defs and the single sheet are rendered once */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 
 export type ViewName =
   | "home"
@@ -14,7 +14,20 @@ export type ViewName =
   | "result";
 type Density = "loose" | "normal" | "tight";
 type Outcome = "win" | "lose";
-type HomeTheme = "neon" | "plate" | "marquee" | "fan" | "vault";
+type HomeTheme =
+  | "poster"
+  | "invitation"
+  | "board"
+  | "rope"
+  | "ledger"
+  | "silk"
+  | "fight"
+  | "afterhours"
+  | "neon"
+  | "plate"
+  | "marquee"
+  | "fan"
+  | "vault";
 type BetSide = "do" | "no";
 
 type FloorItem = {
@@ -105,6 +118,14 @@ export const calculateOdds = (doPool: number, noPool: number) => {
 };
 
 const HOME_HINT: Record<HomeTheme, string> = {
+  poster: "NEW 01：毎週の勝負をライブ／興行ポスターとして見せる本命案",
+  invitation: "NEW 02：会員制賭場の招待券。静かで上品な入口",
+  board: "NEW 03：賭場の熱量を数字で見せるライブ掲示盤",
+  rope: "NEW 04：ベルベットロープと扉で、入場する体験を作る",
+  ledger: "NEW 05：宣言と持ち点を記録するハイローラー台帳",
+  silk: "NEW 06：チップを反復する、版ズレしたシルクスクリーン",
+  fight: "NEW 07：YOU vs THIS WEEK。今週を対戦相手にする興行札",
+  afterhours: "NEW 08：閉店後の静かな賭場。宣言で照明が点く入口",
   neon: "A ネオンサイン：光の放射とロゴの発光で格式を出す",
   plate: "B 金属彫刻：ロゴを金属プレートに刻んだ重厚な入口",
   marquee: "C 電飾看板：縁の電球が点滅する、劇場の看板のような呼び込み",
@@ -112,31 +133,55 @@ const HOME_HINT: Record<HomeTheme, string> = {
   vault: "E 金庫：金庫の扉を思わせる円形の重厚な入口",
 };
 
+const SILK_MARKS = ["●", "♣", "●", "♣", "●", "♣", "●", "♣", "●"] as const;
+const RESULT_MARKS = [
+  "◆",
+  "$",
+  "♣",
+  "◆",
+  "$",
+  "♣",
+  "◆",
+  "$",
+  "♣",
+  "◆",
+  "$",
+  "♣",
+  "◆",
+  "$",
+] as const;
+
 const SvgDefs = () => (
   <svg className="svg-defs" aria-hidden="true" focusable="false">
     <defs>
       <g id="chip">
-        <circle cx="50" cy="50" r="46" fill="currentColor" />
         <circle
           cx="50"
-          cy="50"
-          r="41"
+          cy="54"
+          r="43"
+          fill="currentColor"
+          stroke="rgba(0,0,0,.55)"
+          strokeWidth="3"
+          opacity=".62"
+        />
+        <circle cx="50" cy="48" r="44" fill="currentColor" />
+        <circle
+          cx="50"
+          cy="48"
+          r="38"
           fill="none"
           stroke="#F5F2EA"
-          strokeWidth="10"
-          strokeDasharray="13 21.46"
+          strokeWidth="9"
+          strokeDasharray="12 19.84"
         />
-        <circle cx="50" cy="50" r="46" fill="none" stroke="rgba(0,0,0,.35)" strokeWidth="2" />
-        <circle
-          cx="50"
-          cy="50"
-          r="30"
+        <circle cx="50" cy="48" r="44" fill="none" stroke="rgba(0,0,0,.4)" strokeWidth="2" />
+        <path
+          d="M25 35c9-14 31-19 48-7"
           fill="none"
-          stroke="rgba(255,255,255,.65)"
-          strokeWidth="1.5"
-          strokeDasharray="5 5"
+          stroke="rgba(255,255,255,.24)"
+          strokeWidth="3"
+          strokeLinecap="round"
         />
-        <circle cx="50" cy="50" r="23" fill="rgba(0,0,0,.22)" />
       </g>
       <g id="suit-spade">
         <path
@@ -159,11 +204,263 @@ const SvgDefs = () => (
           d="M12 2.2a4.2 4.2 0 0 0-3.4 6.7A4.2 4.2 0 1 0 7.8 17c1.1 0 2-.4 2.7-1.1-.2 2.2-1 3.8-2.1 4.9h7.2c-1.1-1.1-1.9-2.7-2.1-4.9.7.7 1.6 1.1 2.7 1.1a4.2 4.2 0 1 0-.8-8.1A4.2 4.2 0 0 0 12 2.2z"
         />
       </g>
+      <g id="chess-king" fill="currentColor">
+        <path d="M29 2h6v7h7v6h-7v8h-6v-8h-7V9h7z" />
+        <path d="M22 24h20l6 10-8 15H24l-8-15z" />
+        <path d="M20 47h24l4 8H16zM13 57h38v9H13z" />
+      </g>
+      <g id="chess-queen" fill="currentColor">
+        <circle cx="13" cy="12" r="4" />
+        <circle cx="32" cy="6" r="4" />
+        <circle cx="51" cy="12" r="4" />
+        <path d="m12 18 10 12 10-17 10 17 10-12-7 30H19z" />
+        <path d="M18 47h28l4 8H14zM11 57h42v9H11z" />
+      </g>
+      <g id="chess-bishop" fill="currentColor">
+        <path d="M32 5c10 8 15 15 15 23 0 7-5 12-11 14l-4-9 7-13-10 10-4-9 5-15z" />
+        <path d="M23 39h18l6 16H17zM13 57h38v9H13z" />
+      </g>
     </defs>
   </svg>
 );
 
-// ---------- ホーム：店の入口。5パターンの装飾を data-home で出し分ける ----------
+const HomeStats = ({ pt, streak, live }: { pt: number; streak: number; live: number }) => (
+  <div className="home__stats">
+    <div>
+      <b>{streak}</b>
+      <span>連続達成</span>
+    </div>
+    <div>
+      <b>{pt.toLocaleString()}</b>
+      <span>手持ちP</span>
+    </div>
+    <div>
+      <b>{live}</b>
+      <span>進行中</span>
+    </div>
+  </div>
+);
+
+const HomeActions = ({ go }: { go: (view: ViewName) => void }) => (
+  <div className="home__actions">
+    <button className="btn btn--fill" onClick={() => go("declare")}>
+      今週の宣言をする
+    </button>
+    <button className="btn" onClick={() => go("floor")}>
+      賭場へ入る
+    </button>
+  </div>
+);
+
+const NewHome = ({
+  theme,
+  pt,
+  streak,
+  live,
+  go,
+}: {
+  theme: HomeTheme;
+  pt: number;
+  streak: number;
+  live: number;
+  go: (view: ViewName) => void;
+}) => {
+  const stats = <HomeStats pt={pt} streak={streak} live={live} />;
+  const actions = <HomeActions go={go} />;
+
+  if (theme === "poster")
+    return (
+      <div className="concept concept--poster">
+        <div className="poster__repeat" aria-hidden="true">
+          CANBLE
+          <br />
+          CANBLE
+          <br />
+          CANBLE
+        </div>
+        <h1 className="poster__logo">
+          <span>CAN</span>
+          <span>BLE</span>
+        </h1>
+        <p className="poster__copy">
+          言え。<em>賭けろ。</em>
+          <br />
+          やり切れ。
+        </p>
+        <div className="poster__bill">
+          <b>今週</b>
+          <span>{live}件の宣言</span>
+          <span>賭け総額 24,800 P</span>
+        </div>
+        {stats}
+        {actions}
+      </div>
+    );
+
+  if (theme === "invitation")
+    return (
+      <div className="concept concept--invitation">
+        <div className="invite__ticket">
+          <span className="invite__suit">♠</span>
+          <h1>CANBLE</h1>
+          <p>あなたを今週の勝負へ招待します。</p>
+          <div className="invite__rule" />
+          {stats}
+          <p className="invite__date">今週の日曜 23:59まで</p>
+        </div>
+        {actions}
+      </div>
+    );
+
+  if (theme === "board")
+    return (
+      <div className="concept concept--board led-grid">
+        <div className="board__top">
+          <span>● 受付中</span>
+        </div>
+        <h1>
+          今週も、
+          <br />
+          勝負が動いている。
+        </h1>
+        <div className="board__numbers">
+          <div>
+            <span>宣言</span>
+            <b>{live}</b>
+            <i>件</i>
+          </div>
+          <div>
+            <span>賭け総額</span>
+            <b>24,800</b>
+            <i>P</i>
+          </div>
+          <div>
+            <span>締切まで</span>
+            <b>2:14</b>
+            <i>日</i>
+          </div>
+        </div>
+        <div className="board__ticker">
+          <span>ジムへ行く 3.4倍　　@yamada 的中率92%　　新しい賭け +500P</span>
+        </div>
+        {actions}
+      </div>
+    );
+
+  if (theme === "rope")
+    return (
+      <div className="concept concept--rope">
+        <div className="rope__doors" aria-hidden="true">
+          <i />
+          <i />
+          <b>CANBLE</b>
+        </div>
+        <div className="rope__cord" aria-hidden="true">
+          <i />
+          <span />
+          <i />
+        </div>
+        <div className="rope__content">
+          <h1>
+            今夜の賭場は
+            <br />
+            もう開いている。
+          </h1>
+          {stats}
+          {actions}
+        </div>
+      </div>
+    );
+
+  if (theme === "ledger")
+    return (
+      <div className="concept concept--ledger">
+        <h1>今週の記録</h1>
+        <div className="ledger__sheet">
+          <div>
+            <span>参加者</span>
+            <b>@YOU</b>
+          </div>
+          <div>
+            <span>手持ち</span>
+            <b>{pt.toLocaleString()} P</b>
+          </div>
+          <div>
+            <span>連続達成</span>
+            <b>{streak}週</b>
+          </div>
+          <div>
+            <span>進行中</span>
+            <b>{live}件</b>
+          </div>
+          <p>署名することは、今週を賭けること。</p>
+        </div>
+        {actions}
+      </div>
+    );
+
+  if (theme === "silk")
+    return (
+      <div className="concept concept--silk">
+        <div className="silk__grid" aria-hidden="true">
+          {SILK_MARKS.map((mark, index) => (
+            <i key={`silk-${index + 1}-${mark}`}>
+              <span>{mark}</span>
+            </i>
+          ))}
+        </div>
+        <div className="silk__band">
+          <h1>CANBLE</h1>
+          <b>賭けられるほど、やれる。</b>
+        </div>
+        <div className="silk__bottom">
+          {stats}
+          {actions}
+        </div>
+      </div>
+    );
+
+  if (theme === "fight")
+    return (
+      <div className="concept concept--fight">
+        <h1>
+          <span>YOU</span>
+          <i>VS</i>
+          <span>
+            THIS
+            <br />
+            WEEK
+          </span>
+        </h1>
+        <div className="fight__card">
+          <p>言ったことを、やり切れるか。</p>
+          <span>日曜 23:59まで</span>
+        </div>
+        {stats}
+        {actions}
+      </div>
+    );
+
+  return (
+    <div className="concept concept--afterhours">
+      <div className="after__halo" aria-hidden="true" />
+      <div className="after__table" aria-hidden="true">
+        <span className="after__rail">
+          <i />
+        </span>
+        <i className="after__chip" />
+        <b>CANBLE</b>
+      </div>
+      <div className="after__chair" aria-hidden="true" />
+      <div className="after__content">
+        {stats}
+        {actions}
+      </div>
+    </div>
+  );
+};
+
+// ---------- ホーム：旧5案を比較用に保持し、新8案は専用の構図で出し分ける ----------
 const HomeView = ({
   theme,
   pt,
@@ -176,79 +473,70 @@ const HomeView = ({
   streak: number;
   live: number;
   go: (view: ViewName) => void;
-}) => (
-  <section className="view view--home is-on" data-view="home" data-home={theme}>
-    <div className="home__deco" aria-hidden="true">
-      <div className="home__rays" />
-      <div className="home__arch" />
-      <div className="home__bulbs">
-        {Array.from({ length: 16 }).map((_, i) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: 純粋な装飾ドット。順序も個数も変わらない
-          <i key={i} />
-        ))}
+}) => {
+  const legacy = ["neon", "plate", "marquee", "fan", "vault"].includes(theme);
+  if (!legacy)
+    return (
+      <section className="view view--home is-on" data-view="home" data-home={theme}>
+        <NewHome theme={theme} pt={pt} streak={streak} live={live} go={go} />
+      </section>
+    );
+  return (
+    <section className="view view--home is-on" data-view="home" data-home={theme}>
+      <div className="home__deco" aria-hidden="true">
+        <div className="home__rays" />
+        <div className="home__arch" />
+        <div className="home__bulbs">
+          {Array.from({ length: 16 }).map((_, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: 純粋な装飾ドット。順序も個数も変わらない
+            <i key={i} />
+          ))}
+        </div>
+        <svg className="home__suits" viewBox="0 0 108 24" aria-hidden="true">
+          <use href="#suit-spade" x="0" />
+          <use href="#suit-heart" x="28" />
+          <use href="#suit-diamond" x="56" />
+          <use href="#suit-club" x="84" />
+        </svg>
+        <div className="home__fan">
+          {Array.from({ length: 5 }).map((_, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: 純粋な装飾カード。順序も個数も変わらない
+            <i key={i} />
+          ))}
+        </div>
+        <div className="home__chips">
+          {Array.from({ length: 3 }).map((_, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: 純粋な装飾ボルト。順序も個数も変わらない
+            <i key={i} />
+          ))}
+        </div>
       </div>
-      <svg className="home__suits" viewBox="0 0 108 24" aria-hidden="true">
-        <use href="#suit-spade" x="0" />
-        <use href="#suit-heart" x="28" />
-        <use href="#suit-diamond" x="56" />
-        <use href="#suit-club" x="84" />
-      </svg>
-      <div className="home__fan">
-        {Array.from({ length: 5 }).map((_, i) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: 純粋な装飾カード。順序も個数も変わらない
-          <i key={i} />
-        ))}
-      </div>
-      <div className="home__chips">
-        {Array.from({ length: 3 }).map((_, i) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: 純粋な装飾ボルト。順序も個数も変わらない
-          <i key={i} />
-        ))}
-      </div>
-    </div>
 
-    <div className="home__body">
-      <p className="home__est">EST. 2026 — MEMBERS ONLY</p>
-      <h1 className="home__logo">
-        <span>CANBLE</span>
-      </h1>
-      <p className="home__tag">言え。賭けろ。やり切れ。</p>
-      <div className="home__stats">
-        <div>
-          <b>{streak}</b>
-          <span>連続達成</span>
-        </div>
-        <div>
-          <b>{pt.toLocaleString()}</b>
-          <span>手持ちP</span>
-        </div>
-        <div>
-          <b>{live}</b>
-          <span>進行中</span>
-        </div>
+      <div className="home__body">
+        <h1 className="home__logo">
+          <span>CANBLE</span>
+        </h1>
+        <p className="home__tag">言え。賭けろ。やり切れ。</p>
+        <HomeStats pt={pt} streak={streak} live={live} />
+        <HomeActions go={go} />
       </div>
-      <button className="btn btn--fill" onClick={() => go("declare")}>
-        今週の宣言をする
-      </button>
-      <button className="btn" onClick={() => go("floor")}>
-        賭場へ入る
-      </button>
-    </div>
-  </section>
-);
+    </section>
+  );
+};
 
 const EmptyView = ({ go }: { go: (view: ViewName) => void }) => (
-  <section className="view is-on">
-    <div className="view__pad view__center">
-      <svg className="blob blob--empty" viewBox="0 0 100 100" aria-hidden="true">
-        <use href="#chip" color="#FF1744" />
+  <section className="view view--empty is-on">
+    <div className="empty__velvet" aria-hidden="true" />
+    <div className="empty__invite">
+      <svg className="empty__suit" viewBox="0 0 24 24" aria-hidden="true">
+        <use href="#suit-spade" />
       </svg>
+      <p className="empty__brand">CANBLE</p>
       <h2 className="h-2">
         まだ、何も
         <br />
         宣言していない
       </h2>
-      <p className="muted">宣言すると、みんながあなたに賭けます。</p>
       <button className="btn btn--fill" onClick={() => go("declare")}>
         宣言する
       </button>
@@ -265,12 +553,12 @@ const DeclareView = ({
   setText: (text: string) => void;
   go: (view: ViewName) => void;
 }) => (
-  <section className="view is-on">
+  <section className="view view--declare is-on">
     <svg className="blob blob--declare" viewBox="0 0 100 100" aria-hidden="true">
       <use href="#suit-diamond" />
     </svg>
     <div className="view__pad">
-      <p className="step">STEP 1 / 2</p>
+      <p className="step">1 / 2</p>
       <h2 className="h-2">何を、いつまでに？</h2>
       <label className="field">
         <span className="field__label">宣言</span>
@@ -311,12 +599,18 @@ const DeclareView = ({
 const CheckView = ({ text, go }: { text: string; go: (view: ViewName) => void }) => {
   const rejected = text.includes("やる気");
   return (
-    <section className={`view is-on${rejected ? " is-reject" : " is-accept"}`} data-view="check">
+    <section
+      className={`view view--check is-on${rejected ? " is-reject" : " is-accept"}`}
+      data-view="check"
+    >
+      <div className="check__stamp" aria-hidden="true">
+        {rejected ? "却下" : "ACCEPTED"}
+      </div>
       <svg className="blob blob--check" viewBox="0 0 100 100" aria-hidden="true">
         <use href="#chip" />
       </svg>
       <div className="view__pad">
-        <p className="step">STEP 2 / 2</p>
+        <p className="step">2 / 2</p>
         {rejected ? (
           <>
             <p className="verdict verdict--reject">却下</p>
@@ -356,32 +650,35 @@ const CheckView = ({ text, go }: { text: string; go: (view: ViewName) => void })
 
 const OddsView = ({ text, go }: { text: string; go: (view: ViewName) => void }) => (
   <section className="view view--odds led-grid is-on">
+    <div className="odds__spotlight" aria-hidden="true" />
     <div className="view__pad">
-      <div className="odds__top">
-        <span className="odds__plate">ODDS BOARD</span>
-        <span className="live">LIVE</span>
+      <div className="odds__slip">
+        <div className="odds__top">
+          <span>賭け総額 24,800P</span>
+          <span className="live">受付中</span>
+        </div>
+        <p className="odds__label">{text || "今週中にジムへ行く"}</p>
+        <div className="odds__figure">
+          <span className="odds__num">3.4</span>
+          <span className="odds__unit">倍</span>
+        </div>
+        <p className="odds__delta">前回から +0.28</p>
+        <p className="odds__doubt">
+          <b>68</b>% が「無理でしょ」
+        </p>
+        <div className="odds__bar" aria-hidden="true">
+          <div className="odds__bar-do" style={{ width: "32%" }} />
+        </div>
+        <p className="odds__time">
+          残り <b>2日 14時間</b>
+        </p>
+        <hr className="rule" />
+        <p className="odds__whisper">誰がいくら賭けたかは、あなたには見えません。</p>
       </div>
-      <p className="odds__label">{text || "今週中にジムへ行く"}</p>
-      <div className="odds__figure">
-        <span className="odds__num">3.4</span>
-        <span className="odds__unit">倍</span>
-      </div>
-      <p className="odds__delta">前回から +0.28</p>
-      <p className="odds__doubt">
-        <b>68</b>% が「無理でしょ」
-      </p>
-      <div className="odds__bar" aria-hidden="true">
-        <div className="odds__bar-do" style={{ width: "32%" }} />
-      </div>
-      <p className="odds__time">
-        残り <b>2日 14時間</b>
-      </p>
-      <hr className="rule" />
-      <p className="odds__whisper">誰がいくら賭けたかは、あなたには見えません。</p>
       <div className="journal">
         <div className="journal__head">
           <span className="journal__cap">今日の日誌</span>
-          <span className="journal__day">Day 4</span>
+          <span className="journal__day">4日目</span>
         </div>
         <textarea rows={2} placeholder="今日の進捗を、正直に書く" />
         <button className="btn">投稿する</button>
@@ -400,7 +697,9 @@ const OddsView = ({ text, go }: { text: string; go: (view: ViewName) => void }) 
 const TableBackground = () => (
   <div className="floor__table" aria-hidden="true">
     <div className="table__inner">
+      <div className="table__spotlight" />
       <div className="table__felt" />
+      <div className="table__silkprint">◆ ● ♣ ◆ ● ♣ ◆ ● ♣</div>
       <div className="table__line" />
       <div className="table__mark">
         <svg className="table__suits" viewBox="0 0 108 24" aria-hidden="true">
@@ -410,12 +709,13 @@ const TableBackground = () => (
           <use href="#suit-club" x="84" />
         </svg>
         <p className="table__name">CANBLE</p>
-        <p className="table__sub">NO LIMIT — DECLARE &amp; BET</p>
       </div>
       <div className="table__rail">
+        <span className="table__rail-inlay" />
         <i />
       </div>
       <div className="table__rail table__rail--bottom">
+        <span className="table__rail-inlay" />
         <i />
       </div>
     </div>
@@ -561,8 +861,14 @@ const FloorView = ({
   openThread: (index: number) => void;
 }) => (
   <section className="view view--floor is-on" data-skin="card" data-density={density}>
+    <div className="floor__spotlight" aria-hidden="true" />
     <div className="floor__head">
-      <h2 className="h-3">賭場</h2>
+      <div>
+        <h2 className="h-3">賭場</h2>
+      </div>
+      <p className="floor__open">
+        <i /> {items.length}件受付中
+      </p>
     </div>
     {tableOn && <TableBackground />}
     <ul className="floor__list">
@@ -612,7 +918,7 @@ const FloorView = ({
               <p className="floor__done">{item.betAmount}pt を賭けました。結果は締切に出ます。</p>
             )}
             <p className="floor__latest">
-              <span className="floor__latest-day">Day {item.logs.length}</span>
+              <span className="floor__latest-day">{item.logs.length}日目</span>
               {item.logs[0]}
             </p>
             <button className="floor__thread" onClick={() => openThread(index)}>
@@ -632,6 +938,7 @@ const RankView = ({
   tab: "hits" | "done";
   setTab: (t: "hits" | "done") => void;
 }) => {
+  const pieceByRank = { 1: "king", 2: "queen", 3: "bishop" } as const;
   const rows =
     tab === "hits"
       ? [
@@ -648,6 +955,7 @@ const RankView = ({
         ];
   return (
     <section className="view view--rank is-on">
+      <div className="rank__spotlight" aria-hidden="true" />
       <div className="rank__head">
         <svg className="rank__watermark" viewBox="0 0 108 24" aria-hidden="true">
           <use href="#suit-spade" x="0" />
@@ -655,7 +963,7 @@ const RankView = ({
           <use href="#suit-diamond" x="56" />
           <use href="#suit-club" x="84" />
         </svg>
-        <h2 className="h-3">順位</h2>
+        <h2 className="h-3">ランキング</h2>
         <div className="rank__segs">
           <button
             className={`rank__seg${tab === "hits" ? " is-on" : ""}`}
@@ -670,9 +978,25 @@ const RankView = ({
             宣言達成
           </button>
         </div>
-        <p className="rank__note">
-          {tab === "hits" ? "他人の宣言をどれだけ言い当てたか" : "言ったことをどれだけやり切ったか"}
-        </p>
+      </div>
+      <div className="rank__podium">
+        {[rows[1], rows[0], rows[2]].map((row, visualIndex) => {
+          if (!row) return null;
+          const rank = visualIndex === 0 ? 2 : visualIndex === 1 ? 1 : 3;
+          return (
+            <div className={`rank__seat rank__seat--${rank}`} key={`podium-${row[0]}`}>
+              <svg className="rank__piece" viewBox="0 0 64 72" aria-hidden="true">
+                <use href={`#chess-${pieceByRank[rank]}`} />
+              </svg>
+              <span>{rank}</span>
+              <b>{row[0]}</b>
+              <strong>
+                {row[1]}
+                <i>{tab === "hits" ? "%" : "週"}</i>
+              </strong>
+            </div>
+          );
+        })}
       </div>
       <ol className="rank__list">
         {rows.map((row, index) => (
@@ -700,7 +1024,13 @@ const JudgeView = ({
   setSubmitted: (submitted: boolean) => void;
   go: (view: ViewName) => void;
 }) => (
-  <section className="view is-on">
+  <section className="view view--judge is-on">
+    <div className="evidence__clips" aria-hidden="true">
+      <i />
+      <i />
+      <i />
+      <i />
+    </div>
     <svg className="blob blob--judge" viewBox="0 0 100 100" aria-hidden="true">
       <use href="#suit-club" />
     </svg>
@@ -738,9 +1068,14 @@ const ResultView = ({
   outcome: Outcome;
   go: (view: ViewName) => void;
 }) => (
-  <section className="view view--result is-on">
+  <section className={`view view--result is-on is-${outcome}`}>
+    <div className="result__confetti" aria-hidden="true">
+      {RESULT_MARKS.map((mark, index) => (
+        <i key={`result-${index + 1}-${mark}`}>{mark}</i>
+      ))}
+    </div>
     <div className="view__pad view__center">
-      <p className="result__verdict">{outcome === "win" ? "達成" : "失敗"}</p>
+      <p className={`result__verdict is-${outcome}`}>{outcome === "win" ? "達成" : "失敗"}</p>
       <p className="result__declare">{text || "今週中にジムへ行く"}</p>
       <div className="doubter">
         <p className="doubter__cap">{outcome === "win" ? "最大の疑い手" : "最大の信じ手"}</p>
@@ -770,7 +1105,9 @@ export const App = () => {
   const [outcome] = useState<Outcome>("win");
   const [pt, setPt] = useState(1200);
   const [streak] = useState(3);
-  const [homeTheme, setHomeTheme] = useState<HomeTheme>("neon");
+  const [homeTheme, setHomeTheme] = useState<HomeTheme>("poster");
+  const [decorDensity, setDecorDensity] = useState(72);
+  const [homeLightFade, setHomeLightFade] = useState(58);
   const [submitted, setSubmitted] = useState(false);
   const [rankTab, setRankTab] = useState<"hits" | "done">("hits");
   const [threadIndex, setThreadIndex] = useState<number | null>(null);
@@ -844,7 +1181,15 @@ export const App = () => {
           <p className="stamp">REACT MOCK&nbsp;/&nbsp;v0.1</p>
         </header>
         <div className="stage__body">
-          <div className="phone">
+          <div
+            className="phone"
+            style={
+              {
+                "--decor": decorDensity / 100,
+                "--home-light-fade": `${homeLightFade}%`,
+              } as CSSProperties
+            }
+          >
             <div className="phone__screen">
               {view === "home" && (
                 <HomeView theme={homeTheme} pt={pt} streak={streak} live={items.length} go={go} />
@@ -893,7 +1238,7 @@ export const App = () => {
                 className={`tab${view === "rank" ? " is-on" : ""}`}
                 onClick={() => go("rank")}
               >
-                順位
+                ランキング
               </button>
             </nav>
 
@@ -945,7 +1290,7 @@ export const App = () => {
                   <ul className="sheet__list">
                     {activeThread.logs.map((log, index) => (
                       <li className="thread-item" key={log}>
-                        <p className="thread-item__day">Day {index + 1}</p>
+                        <p className="thread-item__day">{index + 1}日目</p>
                         <p className="thread-item__text">{log}</p>
                       </li>
                     ))}
@@ -961,7 +1306,44 @@ export const App = () => {
               端末の外にある開発用パネル。実際のアプリには存在しません。
             </p>
             <div className="demopanel__group">
-              <p className="demopanel__cap">ホームの装飾パターン</p>
+              <p className="demopanel__cap">NEW：構図から異なるホーム8案</p>
+              <div className="demopanel__jump">
+                {(
+                  [
+                    "poster",
+                    "invitation",
+                    "board",
+                    "rope",
+                    "ledger",
+                    "silk",
+                    "fight",
+                    "afterhours",
+                  ] as const
+                ).map((t, i) => (
+                  <button
+                    className={`dbtn dbtn--s${homeTheme === t ? " is-on" : ""}`}
+                    onClick={() => setHomeTheme(t)}
+                    key={t}
+                  >
+                    {
+                      [
+                        "01 ポスター",
+                        "02 招待券",
+                        "03 ライブ盤",
+                        "04 ロープ",
+                        "05 台帳",
+                        "06 シルク",
+                        "07 対戦札",
+                        "08 閉店後",
+                      ][i]
+                    }
+                  </button>
+                ))}
+              </div>
+              <p className="demopanel__hint">{HOME_HINT[homeTheme]}</p>
+            </div>
+            <div className="demopanel__group">
+              <p className="demopanel__cap">LEGACY：前バージョン5案</p>
               <div className="demopanel__jump">
                 {(["neon", "plate", "marquee", "fan", "vault"] as const).map((t, i) => (
                   <button
@@ -969,11 +1351,48 @@ export const App = () => {
                     onClick={() => setHomeTheme(t)}
                     key={t}
                   >
-                    {["A ネオン", "B 金属彫刻", "C 電飾看板", "D カード扇", "E 金庫"][i]}
+                    {["A ネオン", "B 金属", "C 電飾", "D カード", "E 金庫"][i]}
                   </button>
                 ))}
               </div>
-              <p className="demopanel__hint">{HOME_HINT[homeTheme]}</p>
+            </div>
+            <div className="demopanel__group">
+              <label className="prop-control" htmlFor="decor-density">
+                <span>装飾密度</span>
+                <output>{decorDensity}%</output>
+              </label>
+              <input
+                id="decor-density"
+                className="prop-range"
+                type="range"
+                min="20"
+                max="100"
+                value={decorDensity}
+                onChange={(event) => setDecorDensity(Number(event.target.value))}
+              />
+              <div className="prop-scale">
+                <span>静か</span>
+                <span>賑やか</span>
+              </div>
+            </div>
+            <div className="demopanel__group">
+              <label className="prop-control" htmlFor="home-light-fade">
+                <span>ホーム照明の消え始め</span>
+                <output>{homeLightFade}%</output>
+              </label>
+              <input
+                id="home-light-fade"
+                className="prop-range"
+                type="range"
+                min="42"
+                max="70"
+                value={homeLightFade}
+                onChange={(event) => setHomeLightFade(Number(event.target.value))}
+              />
+              <div className="prop-scale">
+                <span>上で消す</span>
+                <span>下まで残す</span>
+              </div>
             </div>
             <div className="demopanel__group">
               <p className="demopanel__cap">画面へ直接飛ぶ</p>
@@ -1004,7 +1423,7 @@ export const App = () => {
                         check: "審査",
                         odds: "オッズ",
                         floor: "賭場",
-                        rank: "順位",
+                        rank: "ランキング",
                         judge: "証拠",
                         result: "結果",
                       }[item]
@@ -1012,6 +1431,15 @@ export const App = () => {
                   </button>
                 ))}
               </div>
+            </div>
+            <div className="demopanel__group">
+              <p className="demopanel__cap">公開版の比較</p>
+              <a
+                className="dbtn dbtn--link"
+                href="https://puppunosuke.github.io/murideshou/previous/"
+              >
+                直前バージョンを開く
+              </a>
             </div>
           </aside>
         </div>
