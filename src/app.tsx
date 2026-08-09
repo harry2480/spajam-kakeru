@@ -42,6 +42,14 @@ type HomeTheme =
   | "fan"
   | "vault";
 type BetSide = "do" | "no";
+type ReactionId = "cheer" | "doubt" | "free" | "trust";
+
+type ReviewResult = { ok: true; proof: string } | { ok: false; reason: string };
+
+type ReactionEntry = {
+  counts: Record<ReactionId, number>;
+  picked: ReactionId | null;
+};
 
 type FloorItem = {
   id: string;
@@ -58,6 +66,66 @@ type FloorItem = {
 };
 
 const BET_UNIT = 100;
+
+const REACTIONS: ReadonlyArray<{ id: ReactionId; label: string }> = [
+  { id: "cheer", label: "がんばれ！" },
+  { id: "doubt", label: "本当に？" },
+  { id: "free", label: "言うだけならタダ" },
+  { id: "trust", label: "信じてる" },
+];
+
+const VAGUE_WORDS = [
+  "やる気",
+  "頑張",
+  "がんば",
+  "意識",
+  "ちゃんと",
+  "なるべく",
+  "大事に",
+  "前向き",
+  "努力",
+  "気をつけ",
+  "本気",
+];
+
+const PROOF_RULES = [
+  {
+    words: ["ジム", "走", "ラン", "散歩", "行く", "登", "旅", "出社"],
+    proof: "現地での写真、または位置情報",
+  },
+  { words: ["読", "本", "積"], proof: "読み終えたページの写真" },
+  {
+    words: ["実装", "コード", "push", "リリース", "提出", "履歴書", "応募", "出す", "送"],
+    proof: "提出先のURL、またはスクリーンショット",
+  },
+  { words: ["起き", "早起き", "寝"], proof: "起床時刻のスクリーンショット" },
+  { words: ["掃除", "片付", "洗", "料理", "作る"], proof: "ビフォー／アフターの写真" },
+  {
+    words: ["勉強", "解く", "過去問", "単語", "覚え"],
+    proof: "解答ページの写真、または学習記録のスクリーンショット",
+  },
+  { words: ["やめ", "断", "禁"], proof: "期間中の利用記録のスクリーンショット" },
+] as const;
+
+export const reviewDeclaration = (text: string): ReviewResult => {
+  const normalized = text.trim();
+  if (normalized.length < 3) {
+    return { ok: false, reason: "宣言が短すぎて、何を達成するのか読み取れません。" };
+  }
+  const vague = VAGUE_WORDS.find((word) => normalized.includes(word));
+  if (vague) {
+    return { ok: false, reason: `「${vague}」は、達成したかどうかを外から見分けられません。` };
+  }
+  const rule = PROOF_RULES.find(({ words }) => words.some((word) => normalized.includes(word)));
+  if (!rule) {
+    return {
+      ok: false,
+      reason:
+        "この宣言を証明する手段が見つかりませんでした。何をすれば達成なのかを具体的に書いてください。",
+    };
+  }
+  return { ok: true, proof: rule.proof };
+};
 
 export const floorItems: FloorItem[] = [
   {
@@ -126,6 +194,25 @@ export const floorItems: FloorItem[] = [
     betAmount: null,
   },
 ];
+
+// mock 用のリアクション初期値。live は backend の journal_reactions を使う。
+const createInitialReactions = () => {
+  const entries: Record<string, ReactionEntry> = {};
+  floorItems.forEach((item, itemIndex) => {
+    item.logs.forEach((_, logIndex) => {
+      entries[`${item.id}:${logIndex}`] = {
+        counts: {
+          cheer: 4 + (((itemIndex + 2) * (logIndex + 3)) % 8),
+          doubt: (itemIndex * 3 + logIndex) % 5,
+          free: (itemIndex + logIndex * 2) % 4,
+          trust: 1 + (((itemIndex + 1) * (logIndex + 1)) % 6),
+        },
+        picked: null,
+      };
+    });
+  });
+  return entries;
+};
 
 export const calculateOdds = (doPool: number, noPool: number) => {
   const total = doPool + noPool;
@@ -642,6 +729,7 @@ const EmptyView = ({ go }: { go: (view: ViewName) => void }) => (
         <br />
         宣言していない
       </h2>
+      <p className="empty__prompt">目標を宣言しよう</p>
       <button className="btn btn--fill" onClick={() => go("declare")}>
         宣言する
       </button>
@@ -679,20 +767,9 @@ const DeclareView = ({
           rows={3}
           value={text}
           onChange={(event) => setText(event.target.value)}
-          placeholder="例）今週中にジムへ行く"
+          placeholder="達成したい目標を入力"
         />
       </label>
-      <div className="chips">
-        <button className="chip" onClick={() => setText("今週中にジムへ行く")}>
-          今週中にジムへ行く
-        </button>
-        <button className="chip" onClick={() => setText("金曜までに履歴書を出す")}>
-          金曜までに履歴書を出す
-        </button>
-        <button className="chip chip--bad" onClick={() => setText("やる気を出す")}>
-          やる気を出す
-        </button>
-      </div>
       <label className="field">
         <span className="field__label">期限</span>
         <select
@@ -734,28 +811,60 @@ const CheckView = ({
   onPublish: () => void;
   go: (view: ViewName) => void;
 }) => {
+  // 審査結果は live/mock どちらでも一拍おいて出す。演出であって判定そのものではない。
+  const [revealed, setRevealed] = useState(false);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: 審査対象が変わったら演出をやり直したいので text/review を deps に置く
+  useEffect(() => {
+    setRevealed(false);
+    const timer = window.setTimeout(() => setRevealed(true), 1400);
+    return () => window.clearTimeout(timer);
+  }, [text, review]);
+
   // live は backend の審査結果、mock は文言ヒューリスティックで見た目を再現する
-  const rejected = review === null ? text.includes("やる気") : review.status === "rejected";
+  const heuristic = useMemo(() => reviewDeclaration(text), [text]);
+  const rejected = review === null ? !heuristic.ok : review.status === "rejected";
   const body = review?.body ?? text;
+  const reason =
+    review?.summary ?? (heuristic.ok ? "達成の基準が外から確認できません。" : heuristic.reason);
+  const proof = heuristic.ok ? heuristic.proof : "現地写真、または位置情報";
   return (
     <section
-      className={`view view--check is-on${rejected ? " is-reject" : " is-accept"}`}
+      className={`view view--check is-on${!revealed ? " is-reviewing" : rejected ? " is-reject" : " is-accept"}`}
       data-view="check"
     >
-      <div className="check__stamp" aria-hidden="true">
-        {rejected ? "却下" : "ACCEPTED"}
-      </div>
+      {revealed && (
+        <div className="check__stamp" aria-hidden="true">
+          {rejected ? "REJECT" : "ACCEPTED"}
+        </div>
+      )}
       <svg className="blob blob--check" viewBox="0 0 100 100" aria-hidden="true">
         <use href="#chip" />
       </svg>
-      <div className="view__pad">
+      <div className="view__pad" aria-live="polite">
         <p className="step">2 / 2</p>
-        {rejected ? (
+        {!revealed ? (
+          <div className="check__loading">
+            <h2 className="h-2">
+              審査中
+              <span className="dots" aria-hidden="true">
+                <i>.</i>
+                <i>.</i>
+                <i>.</i>
+              </span>
+            </h2>
+            <p className="muted">この宣言を、何で証明できるか調べています。</p>
+          </div>
+        ) : rejected ? (
           <>
             <p className="verdict verdict--reject">却下</p>
             <blockquote className="quote">「{body || "やる気を出す"}」</blockquote>
-            <p className="reason">{review?.summary ?? "達成の基準が外から確認できません。"}</p>
-            <p className="muted">数字・写真・提出物など、誰でも判定できる形にしてください。</p>
+            <p className="reason">{reason}</p>
+            <p className="muted">
+              達成したかどうかを、誰も判定できません。
+              <br />
+              賭けの対象にできない宣言です。
+            </p>
             <button className="btn" onClick={() => go("declare")}>
               書き直す
             </button>
@@ -766,7 +875,7 @@ const CheckView = ({
             <blockquote className="quote">「{body || "今週中にジムへ行く"}」</blockquote>
             <div className="kv">
               <span className="kv__k">証拠の型</span>
-              <span className="kv__v">現地写真、または位置情報</span>
+              <span className="kv__v">{proof}</span>
             </div>
             <div className="kv">
               <span className="kv__k">判定</span>
@@ -932,40 +1041,54 @@ const SlotModal = ({
   onConfirm: () => void;
 }) => {
   const leverRef = useRef<HTMLDivElement>(null);
-  const dragY = useRef<number | null>(null);
+  const dragging = useRef(false);
 
   const digits = String(amount).padStart(4, "0").split("").map(Number);
+  const leverProgress = maxAmount === BET_UNIT ? 0 : (amount - BET_UNIT) / (maxAmount - BET_UNIT);
 
-  const clamp = (v: number) => Math.min(maxAmount, Math.max(BET_UNIT, Math.round(v)));
+  const clamp = (v: number) => {
+    const bounded = Math.min(maxAmount, Math.max(BET_UNIT, v));
+    if (bounded === maxAmount) return maxAmount;
+    return Math.round(bounded / BET_UNIT) * BET_UNIT;
+  };
 
-  const bumpDigit = (index: number) => {
-    const next = [...digits];
-    next[index] = ((next[index] ?? 0) + 1) % 10;
-    const [d0, d1, d2, d3] = next;
-    setAmount(clamp((d0 ?? 0) * 1000 + (d1 ?? 0) * 100 + (d2 ?? 0) * 10 + (d3 ?? 0)));
+  const setFromPointer = (clientY: number) => {
+    const rect = leverRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const handleRadius = 15;
+    const travel = Math.max(1, rect.height - handleRadius * 2);
+    const progress = Math.min(1, Math.max(0, (clientY - rect.top - handleRadius) / travel));
+    setAmount(clamp(BET_UNIT + progress * (maxAmount - BET_UNIT)));
   };
 
   const onPointerDown = (e: React.PointerEvent) => {
-    dragY.current = e.clientY;
-    (e.target as HTMLElement).setPointerCapture(e.pointerId);
+    dragging.current = true;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setFromPointer(e.clientY);
   };
   const onPointerMove = (e: React.PointerEvent) => {
-    if (dragY.current === null) return;
-    const dy = dragY.current - e.clientY; // 上へ動かすほど正
-    dragY.current = e.clientY;
-    if (dy !== 0) setAmount(clamp(amount + dy * 4));
+    if (!dragging.current) return;
+    setFromPointer(e.clientY);
   };
   const endDrag = () => {
-    dragY.current = null;
+    dragging.current = false;
   };
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "ArrowUp") {
       e.preventDefault();
-      setAmount(clamp(amount + 50));
+      setAmount(clamp(amount - BET_UNIT));
     }
     if (e.key === "ArrowDown") {
       e.preventDefault();
-      setAmount(clamp(amount - 50));
+      setAmount(clamp(amount + BET_UNIT));
+    }
+    if (e.key === "Home") {
+      e.preventDefault();
+      setAmount(BET_UNIT);
+    }
+    if (e.key === "End") {
+      e.preventDefault();
+      setAmount(maxAmount);
     }
   };
 
@@ -993,35 +1116,48 @@ const SlotModal = ({
           </p>
         </div>
         <div className="slot__body">
-          <div className="slot__reels">
-            {digits.map((d, i) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: 桁の位置は固定（千/百/十/一）
-              <button className="slot__reel" key={i} onClick={() => bumpDigit(i)}>
-                <span>{d}</span>
-              </button>
-            ))}
+          <div className="slot__readout">
+            <div className="slot__reels" aria-hidden="true">
+              {digits.map((d, i) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: 桁の位置は固定（千/百/十/一）
+                <span className="slot__reel" key={i}>
+                  <b>{d}</b>
+                </span>
+              ))}
+            </div>
+            <p className="slot__unit">P</p>
           </div>
-          <p className="slot__unit">P</p>
-          <div
-            className="slot__lever"
-            ref={leverRef}
-            role="slider"
-            tabIndex={0}
-            aria-label="賭けP"
-            aria-valuemin={BET_UNIT}
-            aria-valuemax={maxAmount}
-            aria-valuenow={amount}
-            onPointerDown={onPointerDown}
-            onPointerMove={onPointerMove}
-            onPointerUp={endDrag}
-            onPointerCancel={endDrag}
-            onKeyDown={onKeyDown}
-          >
-            <i className="slot__lever-ball" />
-            <i className="slot__lever-rod" />
+          <div className="slot__lever-console">
+            <div className="slot__lever-labels" aria-hidden="true">
+              <span>{BET_UNIT}P</span>
+              <span>{maxAmount.toLocaleString()}P</span>
+            </div>
+            <div
+              className="slot__lever"
+              ref={leverRef}
+              role="slider"
+              tabIndex={0}
+              aria-label="賭けポイント"
+              aria-orientation="vertical"
+              aria-valuemin={BET_UNIT}
+              aria-valuemax={maxAmount}
+              aria-valuenow={amount}
+              aria-valuetext={`${amount}ポイント`}
+              style={{ "--lever-progress": leverProgress } as CSSProperties}
+              onPointerDown={onPointerDown}
+              onPointerMove={onPointerMove}
+              onPointerUp={endDrag}
+              onPointerCancel={endDrag}
+              onKeyDown={onKeyDown}
+            >
+              <i className="slot__lever-groove" />
+              <i className="slot__lever-rod" />
+              <i className="slot__lever-ball" />
+              <i className="slot__lever-pivot" />
+            </div>
           </div>
         </div>
-        <p className="slot__hint">レバーを上下に振る／リールを押すと直接入力</p>
+        <p className="slot__hint">レバーを下へ引くほど賭け額が増えます</p>
         <p className="slot__payout">
           的中なら <b>{payout.toLocaleString()}</b> P
         </p>
@@ -1310,7 +1446,7 @@ export const App = () => {
   const isLive = session.mode === "live";
 
   const [view, setView] = useState<ViewName>("home");
-  const [declareText, setDeclareText] = useState("今週中にジムへ行く");
+  const [declareText, setDeclareText] = useState("");
   const [deadlineKind, setDeadlineKind] = useState<DeclarationDeadlineKind>("this_sunday_2359_jst");
   const [density] = useState<Density>("loose");
   const [tableOn] = useState(true);
@@ -1324,6 +1460,7 @@ export const App = () => {
   const [threadId, setThreadId] = useState<string | null>(null);
   const [threadJournals, setThreadJournals] = useState<readonly DeclarationJournal[]>([]);
   const [mockItems, setMockItems] = useState<FloorItem[]>(floorItems);
+  const [reactions, setReactions] = useState<Record<string, ReactionEntry>>(createInitialReactions);
   const [review, setReview] = useState<CanbleReview | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -1396,7 +1533,7 @@ export const App = () => {
     setSlotState({
       id,
       side,
-      amount: Math.min(BET_UNIT, Math.max(BET_UNIT, Math.min(9999, pt))),
+      amount: BET_UNIT,
     });
   };
   const closeSlot = () => setSlotState(null);
@@ -1435,6 +1572,27 @@ export const App = () => {
 
     setActionError(null);
     closeSlot();
+  };
+
+  // mock 用のローカルリアクション。live は runReaction が backend に投げる。
+  const toggleReaction = (itemId: string, logIndex: number, reactionId: ReactionId) => {
+    const key = `${itemId}:${logIndex}`;
+    setReactions((previous) => {
+      const current = previous[key] ?? {
+        counts: { cheer: 0, doubt: 0, free: 0, trust: 0 },
+        picked: null,
+      };
+      const counts = { ...current.counts };
+      if (current.picked === reactionId) {
+        counts[reactionId] = Math.max(0, counts[reactionId] - 1);
+        return { ...previous, [key]: { counts, picked: null } };
+      }
+      if (current.picked !== null) {
+        counts[current.picked] = Math.max(0, counts[current.picked] - 1);
+      }
+      counts[reactionId] += 1;
+      return { ...previous, [key]: { counts, picked: reactionId } };
+    });
   };
 
   const runReview = async () => {
@@ -1722,21 +1880,19 @@ export const App = () => {
               </button>
             </nav>
 
-            {slotState !== null &&
-              slotItem !== null &&
-              (() => (
-                <SlotModal
-                  item={slotItem}
-                  side={slotState.side}
-                  amount={slotState.amount}
-                  maxAmount={Math.max(BET_UNIT, Math.min(9999, pt))}
-                  error={actionError}
-                  pending={busy}
-                  setAmount={(v) => setSlotState((s) => (s ? { ...s, amount: v } : s))}
-                  onCancel={closeSlot}
-                  onConfirm={() => void confirmSlot()}
-                />
-              ))()}
+            {slotState !== null && slotItem !== null && (
+              <SlotModal
+                item={slotItem}
+                side={slotState.side}
+                amount={slotState.amount}
+                maxAmount={Math.max(BET_UNIT, pt)}
+                error={actionError}
+                pending={busy}
+                setAmount={(v) => setSlotState((s) => (s ? { ...s, amount: v } : s))}
+                onCancel={closeSlot}
+                onConfirm={() => void confirmSlot()}
+              />
+            )}
 
             {activeItem !== null && (
               // biome-ignore lint/a11y/noStaticElementInteractions: 背景クリックで閉じる、Esc・×ボタンの3経路のうちの1つ
@@ -1781,6 +1937,7 @@ export const App = () => {
                                     }`}
                                     disabled={busy}
                                     key={reaction}
+                                    aria-pressed={journal.caller_reaction === reaction}
                                     onClick={() => void runReaction(journal.id, reaction)}
                                   >
                                     {REACTION_LABELS[reaction]}
@@ -1791,12 +1948,33 @@ export const App = () => {
                             </div>
                           </li>
                         ))
-                      : activeItem.logs.map((log, index) => (
-                          <li className="thread-item" key={log}>
-                            <p className="thread-item__day">{index + 1}日目</p>
-                            <p className="thread-item__text">{log}</p>
-                          </li>
-                        ))}
+                      : activeItem.logs.map((log, index) => {
+                          const entry = reactions[`${activeItem.id}:${index}`] ?? {
+                            counts: { cheer: 0, doubt: 0, free: 0, trust: 0 },
+                            picked: null,
+                          };
+                          return (
+                            <li className="thread-item" key={log}>
+                              <p className="thread-item__day">{index + 1}日目</p>
+                              <p className="thread-item__text">{log}</p>
+                              <div className="thread-item__reactions">
+                                {REACTIONS.map((reaction) => (
+                                  <button
+                                    className={`reaction${entry.picked === reaction.id ? " is-picked" : ""}`}
+                                    key={reaction.id}
+                                    aria-pressed={entry.picked === reaction.id}
+                                    onClick={() =>
+                                      toggleReaction(activeItem.id, index, reaction.id)
+                                    }
+                                  >
+                                    {reaction.label}
+                                    <b>{entry.counts[reaction.id]}</b>
+                                  </button>
+                                ))}
+                              </div>
+                            </li>
+                          );
+                        })}
                   </ul>
                 </div>
               </div>

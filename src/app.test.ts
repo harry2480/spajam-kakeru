@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateOdds, floorItems, toFloorItem, toRankRows } from "./app";
+import { calculateOdds, floorItems, reviewDeclaration, toFloorItem, toRankRows } from "./app";
 import type { CanbleEntry } from "./session/index.ts";
 
 describe("calculateOdds", () => {
@@ -138,5 +138,21 @@ describe("toRankRows", () => {
 
   it("returns nothing when no declaration has settled yet", () => {
     expect(toRankRows("hits", { bettors: [], owners: [] })).toEqual([]);
+  });
+});
+
+describe("reviewDeclaration", () => {
+  it("derives an evidence type from a concrete declaration", () => {
+    expect(reviewDeclaration("金曜までに履歴書を出す")).toEqual({
+      ok: true,
+      proof: "提出先のURL、またはスクリーンショット",
+    });
+  });
+
+  it("rejects a declaration that cannot be judged from the outside", () => {
+    expect(reviewDeclaration("今週はちゃんと頑張る")).toEqual({
+      ok: false,
+      reason: "「頑張」は、達成したかどうかを外から見分けられません。",
+    });
   });
 });

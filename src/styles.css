@@ -684,24 +684,6 @@ select option {
   color: var(--chalk);
 }
 
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s-2);
-  margin: calc(var(--s-4) * -1 + var(--s-2)) 0 var(--s-4);
-}
-.chip {
-  border: 1.5px solid var(--gold-dim);
-  background: transparent;
-  color: var(--dust);
-  padding: var(--s-2);
-  font-size: 12px; /* タップ領域を確保 */
-}
-.chip--bad {
-  border-color: var(--lose);
-  color: var(--lose);
-}
-
 /* ---------- 審査結果 ---------- */
 .verdict {
   font-family: "Inter", "Zen Kaku Gothic New";
@@ -2232,7 +2214,7 @@ select option {
    ============================================================ */
 .sheet {
   position: absolute;
-  inset: 0;
+  inset: 0 0 56px;
   z-index: 20;
   background: rgba(0, 0, 0, 0.72);
   display: flex;
@@ -2244,7 +2226,9 @@ select option {
 
 .sheet__panel {
   width: 100%;
+  height: 88%;
   max-height: 88%;
+  overflow: hidden;
   background: var(--board);
   border-top: 2px solid var(--gold);
   display: flex;
@@ -2299,10 +2283,13 @@ select option {
 }
 
 .sheet__list {
+  flex: 1 1 auto;
   list-style: none;
   margin: 0;
   padding: var(--s-2) var(--s-4) var(--s-4);
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   min-height: 0;
 }
 .thread-item {
@@ -2421,59 +2408,100 @@ select option {
 }
 
 .slot__body {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: var(--s-3);
-  justify-content: center;
+  gap: var(--s-4);
+  padding: var(--s-2) 0;
+}
+.slot__readout {
+  position: relative;
+  min-width: 0;
 }
 .slot__reels {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: var(--s-1);
   background: #000;
-  border: 1.5px solid var(--gold-dim);
+  border: 3px double var(--gold-dim);
   padding: var(--s-2);
+  box-shadow: inset 0 0 18px #000;
 }
 .slot__reel {
-  width: 44px;
-  height: 64px;
+  min-width: 0;
+  height: 62px;
   border: 1.5px solid var(--gold-dim);
-  background: #0a0a0b;
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.86), transparent 26% 74%, rgba(0, 0, 0, 0.86)),
+    #0a0a0b;
   display: flex;
   align-items: center;
   justify-content: center;
 }
-.slot__reel span {
+.slot__reel b {
   font-family: "Inter";
-  font-size: 32px;
+  font-size: 30px;
   font-weight: 700;
   color: var(--amber);
   text-shadow: 0 0 8px rgba(255, 177, 0, 0.7);
   font-variant-numeric: tabular-nums;
 }
-.slot__reel:active {
-  transform: translate(1px, 1px);
-}
 .slot__unit {
-  font-size: 16px;
+  position: absolute;
+  right: var(--s-2);
+  bottom: calc(var(--s-2) * -1);
+  padding: 0 var(--s-1);
+  font-size: 12px;
   font-weight: 700;
   color: var(--gold);
+  background: var(--board);
   margin: 0;
 }
 
-/* レバー：掴んで上下ドラッグ／フォーカス時は上下矢印キーでも動かせる */
+/* 上端100P→下端最大値。球とロッドを同じ進捗値で動かし、離した位置をReact stateに保持する */
+.slot__lever-console {
+  display: grid;
+  grid-template-columns: auto 42px;
+  gap: var(--s-1);
+  height: 144px;
+}
+.slot__lever-labels {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 6px 0;
+  color: var(--gold-dim);
+  font: 700 9px "Inter";
+  text-align: right;
+  white-space: nowrap;
+}
 .slot__lever {
   position: relative;
-  width: 28px;
-  height: 120px;
+  width: 42px;
+  height: 144px;
   flex: 0 0 auto;
   touch-action: none;
   cursor: grab;
 }
+.slot__lever-groove {
+  position: absolute;
+  z-index: 0;
+  left: 50%;
+  top: 14px;
+  bottom: 14px;
+  width: 12px;
+  transform: translateX(-50%);
+  border: 1px solid #43350f;
+  background: #020202;
+  box-shadow: inset 2px 0 4px #000;
+}
 .slot__lever-rod {
   position: absolute;
+  z-index: 2;
   left: 50%;
-  top: 12px;
-  bottom: 0;
+  top: calc(15px + var(--lever-progress) * 114px);
+  bottom: 11px;
   width: 6px;
   transform: translateX(-50%);
   background: linear-gradient(90deg, #1a1509, #4a3c12 50%, #1a1509);
@@ -2481,16 +2509,29 @@ select option {
 }
 .slot__lever-ball {
   position: absolute;
+  z-index: 4;
   left: 50%;
-  top: 0;
-  width: 28px;
-  height: 28px;
+  top: calc(var(--lever-progress) * 114px);
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   transform: translateX(-50%);
   background: radial-gradient(circle at 35% 30%, #ff5b7a, var(--lose) 70%);
   box-shadow:
     0 3px 6px rgba(0, 0, 0, 0.6),
     inset 0 0 0 2px rgba(0, 0, 0, 0.3);
+}
+.slot__lever-pivot {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  bottom: 4px;
+  width: 16px;
+  height: 16px;
+  transform: translateX(-50%);
+  border: 2px solid var(--gold-dim);
+  border-radius: 50%;
+  background: #090805;
 }
 .slot__lever:focus {
   outline: 2px solid var(--amber);
@@ -4295,6 +4336,7 @@ select option {
 /* 紙の賭札を暗い卓上へ置く。情報面は招待券、周囲は08の暗がり */
 [data-skin="card"] .floor__list {
   padding-top: 178px;
+  padding-bottom: 224px;
 }
 [data-skin="card"] .floor__item {
   border: 1px solid #a78b35;
@@ -4664,6 +4706,13 @@ select option {
   font-size: 38px;
   color: #17140e;
   text-align: left;
+  margin-bottom: var(--s-2);
+}
+.empty__prompt {
+  margin: 0;
+  color: #625b4d;
+  font-size: 13px;
+  font-weight: 500;
 }
 .empty__invite .muted {
   color: #625b4d;
