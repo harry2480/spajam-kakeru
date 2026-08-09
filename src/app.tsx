@@ -155,27 +155,33 @@ const SvgDefs = () => (
   <svg className="svg-defs" aria-hidden="true" focusable="false">
     <defs>
       <g id="chip">
-        <circle cx="50" cy="50" r="46" fill="currentColor" />
         <circle
           cx="50"
-          cy="50"
-          r="41"
+          cy="54"
+          r="43"
+          fill="currentColor"
+          stroke="rgba(0,0,0,.55)"
+          strokeWidth="3"
+          opacity=".62"
+        />
+        <circle cx="50" cy="48" r="44" fill="currentColor" />
+        <circle
+          cx="50"
+          cy="48"
+          r="38"
           fill="none"
           stroke="#F5F2EA"
-          strokeWidth="10"
-          strokeDasharray="13 21.46"
+          strokeWidth="9"
+          strokeDasharray="12 19.84"
         />
-        <circle cx="50" cy="50" r="46" fill="none" stroke="rgba(0,0,0,.35)" strokeWidth="2" />
-        <circle
-          cx="50"
-          cy="50"
-          r="30"
+        <circle cx="50" cy="48" r="44" fill="none" stroke="rgba(0,0,0,.4)" strokeWidth="2" />
+        <path
+          d="M25 35c9-14 31-19 48-7"
           fill="none"
-          stroke="rgba(255,255,255,.65)"
-          strokeWidth="1.5"
-          strokeDasharray="5 5"
+          stroke="rgba(255,255,255,.24)"
+          strokeWidth="3"
+          strokeLinecap="round"
         />
-        <circle cx="50" cy="50" r="23" fill="rgba(0,0,0,.22)" />
       </g>
       <g id="suit-spade">
         <path

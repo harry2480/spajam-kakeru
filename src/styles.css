@@ -4717,16 +4717,28 @@ select option {
   inset: 0;
   pointer-events: none;
   opacity: calc(0.35 + var(--decor) * 0.65);
+}
+.after__halo::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -8px;
+  width: 164px;
+  height: 270px;
+  transform: translateX(-50%);
+  clip-path: polygon(45% 0, 55% 0, 76% 100%, 24% 100%);
   background:
-    radial-gradient(circle 92px at 50% 258px, rgba(255, 240, 178, 0.3), transparent 74%),
-    conic-gradient(
-      from 161deg at 50% -4%,
-      transparent 0 15deg,
-      rgba(244, 218, 139, 0.2) 15.5deg 34deg,
-      transparent 34.5deg
+    radial-gradient(ellipse 72% 98% at 50% 100%, rgba(255, 241, 195, 0.2), transparent 74%),
+    linear-gradient(
+      90deg,
+      transparent,
+      rgba(244, 222, 157, 0.03) 10%,
+      rgba(244, 222, 157, 0.17) 48%,
+      rgba(255, 240, 190, 0.21) 52%,
+      rgba(244, 222, 157, 0.03) 90%,
+      transparent
     );
-  background-repeat: no-repeat;
-  background-size: 100% 365px;
+  filter: blur(3px);
 }
 .after__table {
   left: -20%;
@@ -4734,9 +4746,23 @@ select option {
   top: 148px;
   height: 246px;
   border: 0;
-  background: radial-gradient(ellipse at 50% 35%, #0b4937 0%, #08392c 58%, #05251d 100%);
+  background: radial-gradient(ellipse 44% 68% at 50% 43%, #0b4937 0%, #073326 52%, #031812 100%);
   transform: perspective(380px) rotateX(61deg);
   box-shadow: 0 28px 42px rgba(0, 0, 0, 0.92);
+}
+.after__table::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse 25% 32% at 50% 43%,
+    rgba(255, 247, 207, 0.34),
+    rgba(244, 222, 157, 0.13) 48%,
+    transparent 82%
+  );
+  mix-blend-mode: screen;
 }
 .after__rail {
   position: absolute;
@@ -4776,14 +4802,14 @@ select option {
   height: 66px;
   border-radius: 50%;
   border: 9px dashed #f4efe3;
-  background: radial-gradient(circle, #f4efe3 0 20%, #c91538 21% 67%, #9d102c 68% 100%);
+  background: #c91538;
   transform: translate(-50%, -50%);
   box-shadow:
-    0 4px 0 #760c23,
-    0 8px 0 #390610,
-    0 15px 22px rgba(0, 0, 0, 0.85),
-    inset 0 3px 5px rgba(255, 255, 255, 0.28),
-    inset 0 -5px 6px rgba(70, 0, 15, 0.55);
+    0 7px 0 #850d27,
+    0 14px 0 #4b0716,
+    0 21px 24px rgba(0, 0, 0, 0.9),
+    inset 0 3px 4px rgba(255, 255, 255, 0.24),
+    inset 0 -5px 6px rgba(70, 0, 15, 0.52);
 }
 .after__table > b {
   top: 74%;
@@ -4864,10 +4890,10 @@ select option {
   pointer-events: none;
   opacity: calc(0.72 + var(--decor) * 0.28);
   background: radial-gradient(
-    circle 214px at 50% 315px,
-    rgba(255, 245, 195, 0.3) 0 34%,
-    rgba(255, 239, 172, 0.12) 43%,
-    rgba(0, 0, 0, 0.48) 61%,
+    circle 268px at 50% 315px,
+    rgba(255, 245, 195, 0.3) 0 36%,
+    rgba(255, 239, 172, 0.12) 48%,
+    rgba(0, 0, 0, 0.48) 66%,
     rgba(0, 0, 0, 0.9) 100%
   );
 }
