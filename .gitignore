@@ -1,4 +1,6 @@
+.env
 !.envrc
+!.env.example
 .direnv/
 result
 node_modules/
