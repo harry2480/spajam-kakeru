@@ -7,4 +7,3 @@ coverage/
 src-tauri/target/
 src-tauri/gen/
 *.tsbuildinfo
-!.omo/plans/*
