@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateOdds, floorItems, toFloorItem } from "./app";
+import { calculateOdds, floorItems, toFloorItem, toRankRows } from "./app";
 import type { CanbleEntry } from "./session/index.ts";
 
 describe("calculateOdds", () => {
@@ -23,6 +23,7 @@ describe("floorItems", () => {
 });
 
 const NOW = Date.parse("2026-08-09T00:00:00Z");
+const NO_STREAKS: ReadonlyMap<string, number> = new Map();
 
 const entry = (overrides: Partial<CanbleEntry["card"]> = {}): CanbleEntry => ({
   card: {
@@ -49,7 +50,7 @@ const entry = (overrides: Partial<CanbleEntry["card"]> = {}): CanbleEntry => ({
 
 describe("toFloorItem", () => {
   it("maps a live declaration card onto the floor card shape", () => {
-    const item = toFloorItem(entry(), NOW);
+    const item = toFloorItem(entry(), NOW, NO_STREAKS);
 
     expect(item).toMatchObject({
       id: "11111111-1111-4111-8111-111111111111",
@@ -76,6 +77,7 @@ describe("toFloorItem", () => {
         },
       },
       NOW,
+      NO_STREAKS,
     );
 
     expect(item.myBet).toBe("no");
@@ -105,8 +107,36 @@ describe("toFloorItem", () => {
         ],
       },
       NOW,
+      NO_STREAKS,
     );
 
     expect(item.logs).toEqual(["4.2kmを27分。もう少し。"]);
+  });
+});
+
+describe("toRankRows", () => {
+  const rankings = {
+    bettors: [{ handle: "@yamada", settled_bets: 13, hit_bets: 12, hit_rate: 92 }],
+    owners: [
+      {
+        handle: "@mio",
+        settled_declarations: 12,
+        achieved_declarations: 11,
+        achievement_rate: 92,
+        current_streak: 6,
+      },
+    ],
+  };
+
+  it("renders the hits tab as rate plus a hit fraction", () => {
+    expect(toRankRows("hits", rankings)).toEqual([["@yamada", "92", "12/13的中"]]);
+  });
+
+  it("renders the done tab as current streak plus achievement detail", () => {
+    expect(toRankRows("done", rankings)).toEqual([["@mio", "6", "11/12達成・92%"]]);
+  });
+
+  it("returns nothing when no declaration has settled yet", () => {
+    expect(toRankRows("hits", { bettors: [], owners: [] })).toEqual([]);
   });
 });

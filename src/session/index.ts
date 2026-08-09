@@ -9,6 +9,7 @@ export {
   type CanbleActor,
   type CanbleEntry,
   type CanbleMode,
+  type CanbleRankings,
   type CanbleReview,
   type CanbleSession,
   type CanbleSettlement,

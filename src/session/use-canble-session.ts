@@ -5,6 +5,7 @@ import type { BetSide, MyBet } from "../backend/betting/index.ts";
 import type { DeclarationCard, DeclarationDeadlineKind } from "../backend/declarations/index.ts";
 import type { EvidenceMimeType } from "../backend/evidence/index.ts";
 import type { DeclarationJournal, JournalReactionKind } from "../backend/journals/index.ts";
+import type { BettorRanking, OwnerRanking } from "../backend/rankings/index.ts";
 import {
   type CanbleRuntime,
   createCanbleRuntime,
@@ -13,6 +14,14 @@ import {
 import { type AdapterErrorLike, describeAdapterError } from "./messages.ts";
 
 const FLOOR_LIMIT = 50;
+const RANKING_LIMIT = 20;
+
+export type CanbleRankings = {
+  readonly bettors: readonly BettorRanking[];
+  readonly owners: readonly OwnerRanking[];
+};
+
+const EMPTY_RANKINGS: CanbleRankings = { bettors: [], owners: [] };
 
 /** `live` = Supabase 接続済み。`mock` = 環境変数が無いのでデザインモックのまま動かす。 */
 export type CanbleMode = "live" | "mock";
@@ -104,6 +113,7 @@ export const useCanbleSession = () => {
 
   const [actor, setActor] = useState<CanbleActor | null>(null);
   const [entries, setEntries] = useState<readonly CanbleEntry[]>([]);
+  const [rankings, setRankings] = useState<CanbleRankings>(EMPTY_RANKINGS);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(bootstrap.mode === "live");
 
@@ -153,6 +163,31 @@ export const useCanbleSession = () => {
     [],
   );
 
+  // 順位は決済済みの集計なので、賭場より更新頻度が低い。
+  // ここで失敗しても賭場は表示できるべきなので、エラーは握らず空のまま返す。
+  const loadRankings = useCallback(
+    async (runtime: CanbleRuntime): Promise<CanbleActionResult<CanbleRankings>> => {
+      const [bettorsResult, ownersResult] = await Promise.all([
+        runtime.rankings.listBettorRankings({ limit: RANKING_LIMIT }),
+        runtime.rankings.listOwnerRankings({ limit: RANKING_LIMIT }),
+      ]);
+
+      if (!bettorsResult.ok) {
+        return fromAdapterError(bettorsResult.error);
+      }
+
+      if (!ownersResult.ok) {
+        return fromAdapterError(ownersResult.error);
+      }
+
+      return {
+        ok: true,
+        value: { bettors: bettorsResult.value, owners: ownersResult.value },
+      };
+    },
+    [],
+  );
+
   const refresh = useCallback(async (): Promise<CanbleActionResult> => {
     const runtime = bootstrap.runtime;
 
@@ -160,7 +195,10 @@ export const useCanbleSession = () => {
       return MOCK_ACTION;
     }
 
-    const floorResult = await loadFloor(runtime);
+    const [floorResult, rankingsResult] = await Promise.all([
+      loadFloor(runtime),
+      loadRankings(runtime),
+    ]);
 
     if (!floorResult.ok) {
       setError(floorResult.message);
@@ -168,9 +206,14 @@ export const useCanbleSession = () => {
     }
 
     setEntries(floorResult.value);
+
+    if (rankingsResult.ok) {
+      setRankings(rankingsResult.value);
+    }
+
     setError(null);
     return { ok: true, value: undefined };
-  }, [bootstrap, loadFloor]);
+  }, [bootstrap, loadFloor, loadRankings]);
 
   useEffect(() => {
     const runtime = bootstrap.runtime;
@@ -200,10 +243,17 @@ export const useCanbleSession = () => {
 
       setActor(toActor(actorResult.value));
 
-      const floorResult = await loadFloor(runtime);
+      const [floorResult, rankingsResult] = await Promise.all([
+        loadFloor(runtime),
+        loadRankings(runtime),
+      ]);
 
       if (cancelled) {
         return;
+      }
+
+      if (rankingsResult.ok) {
+        setRankings(rankingsResult.value);
       }
 
       if (!floorResult.ok) {
@@ -222,7 +272,7 @@ export const useCanbleSession = () => {
     return () => {
       cancelled = true;
     };
-  }, [bootstrap, loadFloor]);
+  }, [bootstrap, loadFloor, loadRankings]);
 
   const placeBet = useCallback(
     async (input: {
@@ -532,6 +582,7 @@ export const useCanbleSession = () => {
     error,
     mode: bootstrap.mode,
     pending,
+    rankings,
   };
 };
 

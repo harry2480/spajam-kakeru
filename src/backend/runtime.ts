@@ -22,6 +22,7 @@ import {
   createSupabaseJournalsRealtimeTransport,
   createSupabaseJournalsTransport,
 } from "./journals/index.ts";
+import { createRankingsAdapter, createSupabaseRankingsTransport } from "./rankings/index.ts";
 
 /**
  * ブラウザ側で使う唯一の Supabase client。
@@ -52,6 +53,7 @@ export type CanbleRuntime = {
   readonly evidence: ReturnType<typeof createEvidenceAdapter>;
   readonly journals: ReturnType<typeof createJournalsAdapter>;
   readonly journalsRealtime: ReturnType<typeof createJournalsRealtimeAdapter>;
+  readonly rankings: ReturnType<typeof createRankingsAdapter>;
 };
 
 export const createCanbleRuntime = (configuration: AuthConfiguration): CanbleRuntime => {
@@ -68,6 +70,7 @@ export const createCanbleRuntime = (configuration: AuthConfiguration): CanbleRun
     journalsRealtime: createJournalsRealtimeAdapter(
       createSupabaseJournalsRealtimeTransport(client),
     ),
+    rankings: createRankingsAdapter(createSupabaseRankingsTransport(client)),
   };
 };
 

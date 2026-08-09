@@ -8,6 +8,7 @@ import { type EvidenceMimeType, evidenceMimeTypes } from "./backend/evidence/ind
 import type { DeclarationJournal, JournalReactionKind } from "./backend/journals/index.ts";
 import {
   type CanbleEntry,
+  type CanbleRankings,
   type CanbleReview,
   type CanbleSession,
   formatRemaining,
@@ -124,7 +125,11 @@ export const calculateOdds = (doPool: number, noPool: number) => {
 };
 
 /** live モードの宣言カードを、賭場が求める表示形へ落とす。 */
-export const toFloorItem = (entry: CanbleEntry, nowMs: number): FloorItem => ({
+export const toFloorItem = (
+  entry: CanbleEntry,
+  nowMs: number,
+  streakByHandle: ReadonlyMap<string, number>,
+): FloorItem => ({
   id: entry.card.id,
   who: entry.card.owner_handle,
   text: entry.card.body,
@@ -132,8 +137,7 @@ export const toFloorItem = (entry: CanbleEntry, nowMs: number): FloorItem => ({
   doPool: entry.card.do_points,
   noPool: entry.card.no_points,
   entries: entry.card.do_count + entry.card.no_count,
-  // 連続達成は order 集計がまだ backend に無いので live では出さない
-  streak: 0,
+  streak: streakByHandle.get(entry.card.owner_handle) ?? 0,
   logs: entry.journals.map((journal) => journal.body),
   myBet: entry.myBet?.side ?? null,
   betAmount: entry.myBet?.amount ?? null,
@@ -783,27 +787,55 @@ const FloorView = ({
   </section>
 );
 
+const MOCK_RANK_ROWS: Record<"hits" | "done", readonly (readonly [string, string, string])[]> = {
+  hits: [
+    ["@yamada", "92", "12/13的中"],
+    ["@mio", "88", "9/10的中"],
+    ["@ken", "83", "7/8的中"],
+    ["@saki", "79", "6/8的中"],
+  ],
+  done: [
+    ["@mio", "6", "11/12達成・92%"],
+    ["@kenta", "5", "9/11達成・82%"],
+    ["@rui", "4", "8/10達成・80%"],
+    ["@you", "3", "7/10達成・70%"],
+  ],
+};
+
+/** 順位の 1 行は [handle, 主指標, 補足] の 3 つ組にそろえてから描く。 */
+export const toRankRows = (
+  tab: "hits" | "done",
+  rankings: CanbleRankings,
+): readonly (readonly [string, string, string])[] =>
+  tab === "hits"
+    ? rankings.bettors.map(
+        (row) =>
+          [
+            row.handle,
+            row.hit_rate.toString(),
+            `${row.hit_bets.toString()}/${row.settled_bets.toString()}的中`,
+          ] as const,
+      )
+    : rankings.owners.map(
+        (row) =>
+          [
+            row.handle,
+            row.current_streak.toString(),
+            `${row.achieved_declarations.toString()}/${row.settled_declarations.toString()}達成・${row.achievement_rate.toString()}%`,
+          ] as const,
+      );
+
 const RankView = ({
   tab,
   setTab,
+  rows,
+  notice,
 }: {
   tab: "hits" | "done";
   setTab: (t: "hits" | "done") => void;
+  rows: readonly (readonly [string, string, string])[];
+  notice: string | null;
 }) => {
-  const rows =
-    tab === "hits"
-      ? [
-          ["@yamada", "92", "12/13的中"],
-          ["@mio", "88", "9/10的中"],
-          ["@ken", "83", "7/8的中"],
-          ["@saki", "79", "6/8的中"],
-        ]
-      : [
-          ["@mio", "6", "11/12達成・92%"],
-          ["@kenta", "5", "9/11達成・82%"],
-          ["@rui", "4", "8/10達成・80%"],
-          ["@you", "3", "7/10達成・70%"],
-        ];
   return (
     <section className="view view--rank is-on">
       <div className="rank__head">
@@ -832,6 +864,7 @@ const RankView = ({
           {tab === "hits" ? "他人の宣言をどれだけ言い当てたか" : "言ったことをどれだけやり切ったか"}
         </p>
       </div>
+      {notice !== null && <Banner kind="info" text={notice} />}
       <ol className="rank__list">
         {rows.map((row, index) => (
           <li className="rank__item" key={row[0]}>
@@ -971,9 +1004,22 @@ export const App = () => {
     return () => clearInterval(timer);
   }, []);
 
+  const streakByHandle = useMemo<ReadonlyMap<string, number>>(
+    () => new Map(session.rankings.owners.map((row) => [row.handle, row.current_streak])),
+    [session.rankings.owners],
+  );
+
   const items = useMemo<readonly FloorItem[]>(
-    () => (isLive ? session.entries.map((entry) => toFloorItem(entry, nowMs)) : mockItems),
-    [isLive, mockItems, nowMs, session.entries],
+    () =>
+      isLive
+        ? session.entries.map((entry) => toFloorItem(entry, nowMs, streakByHandle))
+        : mockItems,
+    [isLive, mockItems, nowMs, session.entries, streakByHandle],
+  );
+
+  const rankRows = useMemo(
+    () => (isLive ? toRankRows(rankTab, session.rankings) : MOCK_RANK_ROWS[rankTab]),
+    [isLive, rankTab, session.rankings],
   );
 
   const pt = isLive ? (session.actor?.balance ?? 0) : mockPt;
@@ -1224,7 +1270,7 @@ export const App = () => {
                 <HomeView
                   theme={homeTheme}
                   pt={pt}
-                  streak={0}
+                  streak={handle === null ? 0 : (streakByHandle.get(handle) ?? 0)}
                   live={items.length}
                   handle={handle}
                   go={go}
@@ -1273,7 +1319,18 @@ export const App = () => {
                   openThread={setThreadId}
                 />
               )}{" "}
-              {view === "rank" && <RankView tab={rankTab} setTab={setRankTab} />}{" "}
+              {view === "rank" && (
+                <RankView
+                  tab={rankTab}
+                  setTab={setRankTab}
+                  rows={rankRows}
+                  notice={
+                    isLive && rankRows.length === 0
+                      ? "決済済みの宣言がまだないので、順位は空です。"
+                      : null
+                  }
+                />
+              )}{" "}
               {view === "judge" && (
                 <JudgeView
                   fileName={evidenceFile?.name ?? null}
