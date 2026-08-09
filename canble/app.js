@@ -149,11 +149,11 @@ function renderHome(){
 }
 
 const HOME_HINT = {
-  neon:    'A ネオンサイン：光の放射とロゴの発光で格式を出す',
-  plate:   'B 金属彫刻：ロゴを金属プレートに刻んだ重厚な入口',
-  marquee: 'C 電飾看板：縁の電球が点滅する、劇場の看板のような呼び込み',
-  fan:     'D カード扇：トランプを扇形に広げた華やかな入口',
-  vault:   'E 金庫：金庫の扉を思わせる円形の重厚な入口',
+  neon:    'A ネオン・ジャックポット：ロゴ周りだけに光量を集中した看板型',
+  plate:   'B VIPフェルト・テーブル：画面全体を楕円卓にして、下段を操作席にする',
+  marquee: 'C スロット・フロア：リールと電球で全面を埋める縦型マシン',
+  fan:     'D ハイローラー・カードルーム：巨大な札を背景にした非対称レイアウト',
+  vault:   'E ルーレット・ナイト：画面外へはみ出す盤面を主役にした劇場型',
 };
 
 function setHomeTheme(v){
@@ -938,6 +938,23 @@ $('#d-reset').addEventListener('click', () => {
   show('empty');
 });
 
+// ---------- ホーム装飾5案の並べ比較（端末の外＝実UIではない） ----------
+// 実物と同じマークアップで比べたいので #home-view を複製する。
+// id は端末内の1枚だけが持つべきなので複製側からは全部落とし、
+// inert で操作もタブ順も殺す（見るためだけの札）。
+function buildHomeCompare(){
+  const src = $('#home-view');
+  $$('.homecmp__screen').forEach(box => {
+    const clone = src.cloneNode(true);
+    clone.removeAttribute('id');
+    clone.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
+    clone.classList.add('is-on');
+    clone.dataset.home = box.dataset.home;   // 端末側の切替に引きずられない
+    clone.inert = true;
+    box.appendChild(clone);
+  });
+}
+
 // ---------- 起動 ----------
 updateFormula();
 setDensity(state.density);
@@ -948,3 +965,4 @@ setHomeTheme(state.homeTheme);
 renderFloor();
 renderRank();
 show('home');
+buildHomeCompare();   // renderHome() の後。数字が入った状態を5枚へ写す

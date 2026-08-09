@@ -63,6 +63,9 @@
           <div class="home__deco" aria-hidden="true">
             <div class="home__rays"></div>
             <div class="home__arch"></div>
+            <div class="home__rails"></div>
+            <div class="home__roulette"><i></i></div>
+            <div class="home__reels"><i>7</i><i>★</i><i>7</i></div>
             <div class="home__bulbs">
               <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
               <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
@@ -462,10 +465,10 @@
         <p class="demopanel__cap" style="margin-top:var(--s-3)">ホームの装飾パターン</p>
         <div class="demopanel__jump">
           <button class="dbtn dbtn--s homebtn" data-home-pick="neon">A ネオン</button>
-          <button class="dbtn dbtn--s homebtn" data-home-pick="plate">B 金属彫刻</button>
-          <button class="dbtn dbtn--s homebtn" data-home-pick="marquee">C 電飾看板</button>
-          <button class="dbtn dbtn--s homebtn" data-home-pick="fan">D カード扇</button>
-          <button class="dbtn dbtn--s homebtn" data-home-pick="vault">E 金庫</button>
+          <button class="dbtn dbtn--s homebtn" data-home-pick="plate">B VIPテーブル</button>
+          <button class="dbtn dbtn--s homebtn" data-home-pick="marquee">C スロット</button>
+          <button class="dbtn dbtn--s homebtn" data-home-pick="fan">D カードルーム</button>
+          <button class="dbtn dbtn--s homebtn" data-home-pick="vault">E ルーレット</button>
         </div>
         <p class="demopanel__hint" id="home-hint"></p>
 
@@ -522,6 +525,38 @@
     </aside>
 
   </div><!-- /.stage__body -->
+
+  <!-- ホーム5案の並べ比較。端末の外＝実UIではない。
+       中身は #home-view を複製し、構図・素材・装飾を案ごとに変える。
+       複製はJS側で行う（マークアップを5回書き写すと、ホームを直すたび5箇所ずれるため） -->
+  <section class="homecmp">
+    <h2 class="h-3">ホームデザイン 5案</h2>
+    <p class="demopanel__note">
+      ロゴ集中型2案と全面装飾型3案。カジノの異なる場所・遊具を起点に、構図から分けている。
+    </p>
+    <div class="homecmp__grid">
+      <div class="homecmp__item">
+        <p class="homecmp__cap">A ネオン・ジャックポット</p>
+        <div class="homecmp__frame"><div class="homecmp__screen" data-home="neon"></div></div>
+      </div>
+      <div class="homecmp__item">
+        <p class="homecmp__cap">B VIPフェルト・テーブル</p>
+        <div class="homecmp__frame"><div class="homecmp__screen" data-home="plate"></div></div>
+      </div>
+      <div class="homecmp__item">
+        <p class="homecmp__cap">C スロット・フロア</p>
+        <div class="homecmp__frame"><div class="homecmp__screen" data-home="marquee"></div></div>
+      </div>
+      <div class="homecmp__item">
+        <p class="homecmp__cap">D ハイローラー・カードルーム</p>
+        <div class="homecmp__frame"><div class="homecmp__screen" data-home="fan"></div></div>
+      </div>
+      <div class="homecmp__item">
+        <p class="homecmp__cap">E ルーレット・ナイト</p>
+        <div class="homecmp__frame"><div class="homecmp__screen" data-home="vault"></div></div>
+      </div>
+    </div>
+  </section>
 
   <!-- 画面遷移の全体図 -->
   <section class="flowmap">

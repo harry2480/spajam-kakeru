@@ -128,7 +128,7 @@ button{ font:inherit; color:inherit; cursor:pointer; }
 }
 
 /* ============================================================
-   ホーム画面 — 店の入口。ロゴを主役に、5パターンの装飾を出し分ける
+   ホーム画面 — 同じ情報を、別々のカジノ空間として構成する5案
    [data-home="neon|plate|marquee|fan|vault"] で切替。
    地の装飾は .home__deco（コンテンツより奥・pointer-events:none）、
    ロゴ・タグ・実績・導線は .home__body（手前）に分離する。
@@ -155,16 +155,25 @@ button{ font:inherit; color:inherit; cursor:pointer; }
 .home__body .btn{ width:260px; max-width:82%; }
 
 /* 各装飾パーツは既定で消しておき、パターンごとに個別へ opacity:1 を与える */
-.home__rays, .home__arch, .home__bulbs, .home__suits, .home__fan, .home__chips{ opacity:0; }
+.home__rays, .home__arch, .home__rails, .home__roulette, .home__reels,
+.home__bulbs, .home__suits, .home__fan, .home__chips{ opacity:0; }
 
-/* --- A: neon（ネオンサイン） --- 光の放射＋強い発光のロゴ */
+/* --- A: neon --- ロゴ周りだけに全予算を寄せたジャックポット看板 */
 .home__rays{
-  position:absolute; left:50%; top:34%; width:560px; height:560px;
+  position:absolute; left:50%; top:31%; width:420px; height:420px;
   transform:translate(-50%,-50%);
-  background:repeating-conic-gradient(rgba(255,177,0,.14) 0deg 3deg, transparent 3deg 15deg);
+  background:repeating-conic-gradient(rgba(255,177,0,.18) 0deg 2deg, transparent 2deg 12deg);
   border-radius:50%;
 }
+[data-home="neon"]{ background:radial-gradient(circle at 50% 30%, #35101a 0, #0a0a0b 48%); }
+[data-home="neon"] .home__body{ justify-content:flex-start; padding-top:142px; }
 [data-home="neon"] .home__rays{ opacity:1; animation:homeSpin 60s linear infinite; }
+[data-home="neon"] .home__logo{ position:relative; padding:30px 12px 28px; margin-bottom:8px; }
+[data-home="neon"] .home__logo::before{
+  content:""; position:absolute; inset:0 -9px; border:2px solid #ffb100;
+  clip-path:polygon(12% 0,88% 0,100% 50%,88% 100%,12% 100%,0 50%);
+  box-shadow:0 8px 28px rgba(255,23,68,.45), inset 0 0 24px rgba(255,177,0,.18);
+}
 [data-home="neon"] .home__logo span{
   color:#fff;
   text-shadow:
@@ -173,31 +182,36 @@ button{ font:inherit; color:inherit; cursor:pointer; }
   animation:neonFlicker 4.2s ease-in-out infinite;
 }
 [data-home="neon"] .home__suits{ opacity:.8; color:var(--lose); filter:drop-shadow(0 0 6px rgba(255,23,68,.6)); }
+[data-home="neon"] .home__est{ color:#ffb100; }
 @keyframes homeSpin{ to{ transform:translate(-50%,-50%) rotate(360deg); } }
 @keyframes neonFlicker{
   0%,19%,21%,55%,57%,100%{ opacity:1; }
   20%,56%{ opacity:.82; }
 }
 
-/* --- B: plate（金属彫刻） --- ロゴを金属プレートに刻む重厚な入口 */
+/* --- B: plate --- 画面全体をVIPルームのフェルト卓にする */
+[data-home="plate"]{ background:#063428; }
 [data-home="plate"] .home__arch{
-  opacity:1; position:absolute; left:50%; top:16%; width:300px; height:300px;
-  transform:translateX(-50%);
-  border:3px solid var(--gold-dim);
+  opacity:1; position:absolute; left:-120px; top:-190px; width:630px; height:650px;
+  border-radius:50%; border:20px solid #19130b;
   background:
-    linear-gradient(160deg, rgba(201,162,39,.14), transparent 55%),
-    radial-gradient(ellipse 90% 60% at 50% 20%, rgba(255,255,255,.05), transparent 70%);
-  box-shadow:inset 0 0 0 6px rgba(0,0,0,.4), inset 0 2px 0 rgba(255,255,255,.08);
+    radial-gradient(ellipse at 50% 45%, rgba(255,255,255,.07), transparent 58%), #0a513c;
+  box-shadow:inset 0 0 0 3px #c9a227, inset 0 -30px 80px rgba(0,0,0,.5), 0 18px 50px rgba(0,0,0,.75);
 }
+[data-home="plate"] .home__rails{ opacity:1; position:absolute; inset:18px; border:1px solid rgba(240,195,60,.35); }
+[data-home="plate"] .home__body{ align-items:flex-start; justify-content:flex-end; text-align:left; padding:36px 30px 34px; }
+[data-home="plate"] .home__est{ order:0; color:#e8cf76; }
+[data-home="plate"] .home__logo span{ font-size:48px; }
 [data-home="plate"] .home__logo span{
-  color:transparent;
-  background:linear-gradient(180deg, #8C7A2E 0%, #F0C33C 46%, #6E5A18 100%);
-  -webkit-background-clip:text; background-clip:text;
-  filter:drop-shadow(0 1px 0 rgba(255,255,255,.25)) drop-shadow(0 2px 2px rgba(0,0,0,.85));
+  color:#f2d36b; text-shadow:0 5px 18px rgba(0,0,0,.65);
 }
-[data-home="plate"] .home__suits{ opacity:.55; color:var(--gold-dim); }
+[data-home="plate"] .home__tag{ color:#e7e1d2; }
+[data-home="plate"] .home__stats{ width:100%; justify-content:space-between; border-block:1px solid rgba(240,195,60,.45); padding:12px 0; }
+[data-home="plate"] .home__stats div{ align-items:flex-start; }
+[data-home="plate"] .home__body .btn{ width:100%; max-width:none; }
+[data-home="plate"] .home__suits{ opacity:.22; color:#f2d36b; width:250px; height:56px; left:70px; top:195px; }
 
-/* --- C: marquee（電飾看板） --- 縁を電球が点滅する劇場サイン */
+/* --- C: marquee --- スロットマシンの筐体を画面いっぱいに展開 */
 .home__bulbs{ position:absolute; inset:8% 6%; }
 .home__bulbs i{
   position:absolute; width:8px; height:8px; border-radius:50%;
@@ -225,45 +239,65 @@ button{ font:inherit; color:inherit; cursor:pointer; }
 [data-home="marquee"] .home__bulbs i:nth-child(3n+1){ animation-delay:.5s; }
 @keyframes bulbBlink{ 0%,100%{ opacity:1; } 50%{ opacity:.2; } }
 [data-home="marquee"] .home__logo span{
-  color:#fff;
-  text-shadow:0 0 6px rgba(255,255,255,.85), 0 0 22px rgba(255,177,0,.7);
+  color:#fff; font-size:52px;
+  text-shadow:0 3px 0 #8b0e24, 0 8px 24px rgba(0,0,0,.55);
 }
-[data-home="marquee"] .home__suits{ opacity:.7; color:var(--amber); }
+[data-home="marquee"]{ background:linear-gradient(180deg,#731127 0 47%,#260711 47%); }
+[data-home="marquee"] .home__body{ justify-content:flex-start; padding-top:48px; }
+[data-home="marquee"] .home__reels{
+  opacity:1; display:flex; gap:6px; position:absolute; top:206px; left:28px; right:28px;
+  padding:10px; border:5px solid #d2a728; background:#241406;
+  box-shadow:0 10px 30px rgba(0,0,0,.55), inset 0 0 0 2px #ffe69a;
+}
+.home__reels i{
+  flex:1; height:104px; display:grid; place-items:center; background:#f4ead0; color:#bb102d;
+  border:3px solid #45210c; font:700 54px/1 "Inter"; font-style:normal;
+}
+[data-home="marquee"] .home__stats{ margin-top:132px; }
+[data-home="marquee"] .home__est{ color:#ffe7a0; }
+[data-home="marquee"] .home__suits{ display:none; }
 
-/* --- D: fan（カード扇） --- トランプを扇形に広げる
-   ロゴ下の帯（タグライン＋実績3数字）とCTAボタンの手前は空けておく必要がある。
-   その帯の高さぶん、扇の軸をボタン下の余白へ落とし、カード自体も一回り縮めて
-   「賭場へ入る」ボタン下の狭い余白の中に収める（コンテンツの手前を装飾で塞がない）。 */
-.home__fan{ position:absolute; left:50%; bottom:6%; }
+/* --- D: fan --- 巨大な札が画面を横切るハイローラー・カードルーム */
+.home__fan{ position:absolute; left:49%; top:11%; }
 .home__fan i{
-  position:absolute; left:-21px; top:-36px; width:42px; height:73px;
-  border:1.5px solid rgba(237,234,227,.55); border-radius:4px;
-  background:linear-gradient(160deg, rgba(201,162,39,.16), rgba(0,0,0,.4) 60%), var(--felt);
-  transform-origin:50% 91px;
-  box-shadow:0 6px 10px rgba(0,0,0,.5);
+  position:absolute; left:-92px; top:-36px; width:184px; height:276px;
+  border:5px solid #e7dcc2; border-radius:12px;
+  background:radial-gradient(circle at 50% 38%, #86203a 0 11%, transparent 12%), #f1e7d0;
+  transform-origin:50% 330px; box-shadow:0 18px 36px rgba(0,0,0,.58);
 }
-.home__fan i:nth-child(1){ transform:rotate(-32deg); }
-.home__fan i:nth-child(2){ transform:rotate(-16deg); }
+.home__fan i:nth-child(1){ transform:rotate(-38deg); }
+.home__fan i:nth-child(2){ transform:rotate(-19deg); }
 .home__fan i:nth-child(3){ transform:rotate(0deg); }
-.home__fan i:nth-child(4){ transform:rotate(16deg); }
-.home__fan i:nth-child(5){ transform:rotate(32deg); }
+.home__fan i:nth-child(4){ transform:rotate(19deg); }
+.home__fan i:nth-child(5){ transform:rotate(38deg); }
+[data-home="fan"]{ background:#081d18; }
 [data-home="fan"] .home__fan{ opacity:1; }
-[data-home="fan"] .home__suits{ opacity:.7; color:var(--gold); }
+[data-home="fan"] .home__body{ align-items:flex-start; justify-content:flex-end; text-align:left; padding:34px 28px; background:linear-gradient(180deg,transparent 38%,rgba(2,15,12,.92) 65%); }
+[data-home="fan"] .home__logo span{ font-size:47px; }
+[data-home="fan"] .home__stats{ gap:24px; }
+[data-home="fan"] .home__stats div{ align-items:flex-start; }
+[data-home="fan"] .home__body .btn{ width:100%; max-width:none; }
+[data-home="fan"] .home__suits{ opacity:.9; color:#9d1530; top:33px; left:22px; width:78px; }
 [data-home="fan"] .home__logo span{
-  color:#fff;
-  text-shadow:0 0 8px rgba(0,0,0,.9), 0 4px 18px rgba(0,0,0,.7);
+  color:#f3ead7; text-shadow:0 5px 20px rgba(0,0,0,.9);
 }
 
-/* --- E: vault（金庫扉） --- 円形の重厚な入口、ボルトを周囲に配置 */
-[data-home="vault"] .home__arch{
-  opacity:1; position:absolute; left:50%; top:18%; width:320px; height:320px;
-  transform:translateX(-50%); border-radius:50%;
-  border:8px solid #1E1B10;
-  background:
-    repeating-conic-gradient(rgba(255,255,255,.04) 0deg 2deg, transparent 2deg 10deg),
-    radial-gradient(circle at 50% 40%, rgba(201,162,39,.14), transparent 65%);
-  box-shadow:inset 0 0 0 3px var(--gold-dim), inset 0 0 26px rgba(0,0,0,.8), 0 0 0 2px rgba(0,0,0,.6);
+/* --- E: vault --- 画面外にはみ出すルーレット盤を主役にする */
+[data-home="vault"]{ background:linear-gradient(150deg,#19080b 0 46%,#061d17 46%); }
+[data-home="vault"] .home__roulette{
+  opacity:1; position:absolute; width:520px; height:520px; left:-285px; top:-74px;
+  border-radius:50%; border:16px solid #b78924;
+  background:repeating-conic-gradient(#8f1029 0deg 10deg,#16100d 10deg 20deg);
+  box-shadow:inset 0 0 0 16px #d7b64e,inset 0 0 0 62px #073f2f,0 24px 50px rgba(0,0,0,.7);
+  animation:rouletteTurn 36s linear infinite;
 }
+.home__roulette i{ position:absolute; inset:39%; border-radius:50%; background:#d7b64e; box-shadow:inset 0 0 0 8px #4a2b0e; }
+@keyframes rouletteTurn{ to{ transform:rotate(360deg); } }
+[data-home="vault"] .home__body{ align-items:flex-end; justify-content:flex-end; text-align:right; padding:36px 28px 34px 94px; }
+[data-home="vault"] .home__logo span{ font-size:49px; color:#f0c33c; }
+[data-home="vault"] .home__stats{ justify-content:flex-end; gap:22px; }
+[data-home="vault"] .home__stats div{ align-items:flex-end; }
+[data-home="vault"] .home__body .btn{ width:100%; max-width:none; }
 .home__chips{ position:absolute; left:50%; top:18%; width:320px; height:320px; transform:translateX(-50%); }
 .home__chips i{
   position:absolute; width:14px; height:14px; border-radius:50%;
@@ -273,12 +307,14 @@ button{ font:inherit; color:inherit; cursor:pointer; }
 .home__chips i:nth-child(1){ left:calc(50% - 7px); top:-7px; }
 .home__chips i:nth-child(2){ left:-7px; top:calc(50% - 7px); }
 .home__chips i:nth-child(3){ right:-7px; top:calc(50% - 7px); }
-[data-home="vault"] .home__chips{ opacity:1; }
+[data-home="vault"] .home__chips{ opacity:0; }
 [data-home="vault"] .home__logo span{
-  color:transparent;
-  background:linear-gradient(180deg, #F0C33C, #6E5A18);
-  -webkit-background-clip:text; background-clip:text;
-  filter:drop-shadow(0 2px 2px rgba(0,0,0,.85));
+  filter:drop-shadow(0 5px 16px rgba(0,0,0,.8));
+}
+
+@media (prefers-reduced-motion:reduce){
+  [data-home="neon"] .home__rays, [data-home="neon"] .home__logo span,
+  [data-home="marquee"] .home__bulbs i, [data-home="vault"] .home__roulette{ animation:none; }
 }
 
 /* ---------- タイポ ---------- */
@@ -1182,6 +1218,31 @@ select option{ background:#0A0A0B; color:var(--chalk); }
   font-family:"Inter"; font-size:12px; line-height:1.6; color:var(--amber);
   border:1.5px solid #2A2A2C; padding:var(--s-2); margin:0;
   white-space:pre-wrap; background:#000;
+}
+
+/* ============================================================
+   ホーム装飾5案の並べ比較 — 端末の外にある検討用。実アプリには無い。
+   実物と同じ 390×724 で描いてから縮小する。先に小さい箱へ入れて
+   描かせると、装飾の座標（%指定）が実機と変わってしまい比較にならない。
+   ============================================================ */
+.homecmp{ margin-top:var(--s-7); border-top:1.5px solid var(--gold-dim); padding-top:var(--s-4); }
+.homecmp__grid{
+  display:flex; gap:var(--s-3); margin:0; padding-bottom:var(--s-3);
+  overflow-x:auto;   /* 狭幅では縮めずに横スクロールへ逃がす */
+}
+.homecmp__item{ flex:0 0 auto; }
+.homecmp__cap{
+  font-family:"Inter"; font-size:11px; letter-spacing:.12em;
+  color:var(--gold); margin:0 0 var(--s-2);
+}
+/* transform:scale は場所を空けないので、外枠に縮小後の実寸を持たせる */
+.homecmp__frame{
+  width:195px; height:362px; overflow:hidden;
+  border:1.5px solid var(--gold-dim); background:var(--board);
+}
+.homecmp__screen{
+  width:390px; height:724px; overflow:hidden; position:relative;
+  transform:scale(.5); transform-origin:0 0;
 }
 
 /* ---------- 画面遷移図 ---------- */
