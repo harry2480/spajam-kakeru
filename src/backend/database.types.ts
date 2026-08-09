@@ -150,6 +150,138 @@ export type Database = {
         };
         Relationships: [];
       };
+      journal_reaction_stats: {
+        Row: {
+          cheer_count: number;
+          created_at: string;
+          doubt_count: number;
+          free_count: number;
+          journal_id: string;
+          trust_count: number;
+          updated_at: string;
+          version: number;
+        };
+        Insert: {
+          cheer_count?: number;
+          created_at?: string;
+          doubt_count?: number;
+          free_count?: number;
+          journal_id: string;
+          trust_count?: number;
+          updated_at?: string;
+          version?: number;
+        };
+        Update: {
+          cheer_count?: number;
+          created_at?: string;
+          doubt_count?: number;
+          free_count?: number;
+          journal_id?: string;
+          trust_count?: number;
+          updated_at?: string;
+          version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "journal_reaction_stats_journal_id_fkey";
+            columns: ["journal_id"];
+            isOneToOne: true;
+            referencedRelation: "declaration_journals";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "journal_reaction_stats_journal_id_fkey";
+            columns: ["journal_id"];
+            isOneToOne: true;
+            referencedRelation: "journals";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      journal_reactions: {
+        Row: {
+          created_at: string;
+          journal_id: string;
+          reaction: Database["public"]["Enums"]["journal_reaction_kind"];
+          reactor_id: string;
+          updated_at: string;
+        };
+        Insert: {
+          created_at?: string;
+          journal_id: string;
+          reaction: Database["public"]["Enums"]["journal_reaction_kind"];
+          reactor_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          journal_id?: string;
+          reaction?: Database["public"]["Enums"]["journal_reaction_kind"];
+          reactor_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "journal_reactions_journal_id_fkey";
+            columns: ["journal_id"];
+            isOneToOne: false;
+            referencedRelation: "declaration_journals";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "journal_reactions_journal_id_fkey";
+            columns: ["journal_id"];
+            isOneToOne: false;
+            referencedRelation: "journals";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      journals: {
+        Row: {
+          body: string;
+          created_at: string;
+          declaration_id: string;
+          id: string;
+          journal_date_jst: string | null;
+          owner_id: string;
+          version: number;
+        };
+        Insert: {
+          body: string;
+          created_at?: string;
+          declaration_id: string;
+          id?: string;
+          journal_date_jst?: string | null;
+          owner_id: string;
+          version?: number;
+        };
+        Update: {
+          body?: string;
+          created_at?: string;
+          declaration_id?: string;
+          id?: string;
+          journal_date_jst?: string | null;
+          owner_id?: string;
+          version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "journals_declaration_id_fkey";
+            columns: ["declaration_id"];
+            isOneToOne: false;
+            referencedRelation: "declaration_cards";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "journals_declaration_id_fkey";
+            columns: ["declaration_id"];
+            isOneToOne: false;
+            referencedRelation: "declarations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       profiles: {
         Row: {
           created_at: string;
@@ -189,6 +321,39 @@ export type Database = {
           version: number | null;
         };
         Relationships: [];
+      };
+      declaration_journals: {
+        Row: {
+          body: string | null;
+          caller_reaction: string | null;
+          cheer_count: number | null;
+          created_at: string | null;
+          declaration_id: string | null;
+          declaration_status: Database["public"]["Enums"]["declaration_state"] | null;
+          doubt_count: number | null;
+          free_count: number | null;
+          id: string | null;
+          journal_date_jst: string | null;
+          owner_handle: string | null;
+          trust_count: number | null;
+          version: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "journals_declaration_id_fkey";
+            columns: ["declaration_id"];
+            isOneToOne: false;
+            referencedRelation: "declaration_cards";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "journals_declaration_id_fkey";
+            columns: ["declaration_id"];
+            isOneToOne: false;
+            referencedRelation: "declarations";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       my_bets: {
         Row: {
@@ -249,8 +414,16 @@ export type Database = {
         };
         Returns: Json;
       };
+      post_journal: {
+        Args: { p_body: string; p_declaration_id: string; p_request_id: string };
+        Returns: Json;
+      };
       publish_declaration: {
         Args: { p_declaration_id: string; p_request_id: string };
+        Returns: Json;
+      };
+      react_to_journal: {
+        Args: { p_journal_id: string; p_reaction: string; p_request_id: string };
         Returns: Json;
       };
       update_my_profile_handle: { Args: { p_handle: string }; Returns: Json };
@@ -265,6 +438,7 @@ export type Database = {
         | "open"
         | "evidence_submitted"
         | "settled";
+      journal_reaction_kind: "cheer" | "doubt" | "free" | "trust";
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -400,6 +574,7 @@ export const Constants = {
         "evidence_submitted",
         "settled",
       ],
+      journal_reaction_kind: ["cheer", "doubt", "free", "trust"],
     },
   },
 } as const;
