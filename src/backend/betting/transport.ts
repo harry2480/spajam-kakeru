@@ -17,6 +17,7 @@ export type BettingTransportResult = {
 
 export type BettingTransport = {
   readonly bets: {
+    readonly listAllMine: () => Promise<BettingTransportResult>;
     readonly listMine: (args: {
       readonly declarationId: string;
     }) => Promise<BettingTransportResult>;
@@ -71,14 +72,28 @@ export const createSupabaseBettingClient = (
     },
   });
 
+const myBetColumns = "declaration_id, side, amount, created_at";
+
 export const createSupabaseBettingTransport = (
   client: SupabaseClient<Database>,
 ): BettingTransport => ({
   bets: {
+    async listAllMine() {
+      // my_bets は auth.uid() で絞り込み済みなので、条件なしで自分の賭けだけが返る
+      const { data, error } = await client
+        .from("my_bets")
+        .select(myBetColumns)
+        .order("created_at", { ascending: false });
+
+      return {
+        data,
+        error: toTransportError(error),
+      };
+    },
     async listMine(args) {
       const { data, error } = await client
         .from("my_bets")
-        .select("declaration_id, side, amount, created_at")
+        .select(myBetColumns)
         .eq("declaration_id", args.declarationId)
         .maybeSingle();
 

@@ -6,6 +6,9 @@ describe("createJournalsAdapter", () => {
   it("maps malformed journal list payloads to a typed parser error", async () => {
     const adapter = createJournalsAdapter({
       journals: {
+        async listByDeclarations() {
+          throw new Error("listByDeclarations is not part of this test");
+        },
         async listByDeclaration() {
           return { data: [{ id: "not-a-uuid" }], error: null };
         },
@@ -36,6 +39,9 @@ describe("createJournalsAdapter", () => {
   it("surfaces stable journal mutation codes without losing function context", async () => {
     const adapter = createJournalsAdapter({
       journals: {
+        async listByDeclarations() {
+          throw new Error("listByDeclarations is not part of this test");
+        },
         async listByDeclaration() {
           return { data: [], error: null };
         },

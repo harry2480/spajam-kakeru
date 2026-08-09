@@ -19,6 +19,12 @@ export type AuthConfiguration = {
   readonly supabaseUrl: string;
 };
 
+/**
+ * Node の `process.env` とブラウザの `import.meta.env` の両方を受けられる最小の形。
+ * `NodeJS.ProcessEnv` に固定すると `import.meta.env` (boolean を含む) を渡せない。
+ */
+export type EnvironmentSource = Readonly<Record<string, string | undefined>>;
+
 export type AuthConfigurationError =
   | {
       readonly kind: typeof AUTH_CONFIG_MISSING_MARKER;
@@ -131,7 +137,7 @@ export type GetMyProfileResponse = z.infer<typeof getMyProfileResponseSchema>;
 export type UpdateMyProfileHandleResponse = z.infer<typeof updateMyProfileHandleResponseSchema>;
 
 export const readAuthConfiguration = (
-  env: NodeJS.ProcessEnv,
+  env: EnvironmentSource,
 ): AuthResult<AuthConfiguration, AuthConfigurationError> => {
   const missingKeys = ["VITE_SUPABASE_URL", "VITE_SUPABASE_PUBLISHABLE_KEY"].filter(
     (key) => env[key] === undefined || env[key] === "",

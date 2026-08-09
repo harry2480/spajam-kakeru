@@ -25,6 +25,7 @@ export type DeclarationsTransport = {
     readonly getById: (args: {
       readonly declarationId: string;
     }) => Promise<DeclarationCardQueryResult>;
+    readonly listFloor: (args: { readonly limit: number }) => Promise<DeclarationCardQueryResult>;
   };
   readonly mutations: {
     readonly publish: (args: {
@@ -79,6 +80,9 @@ export const createSupabaseDeclarationsClient = (
     },
   });
 
+const declarationCardColumns =
+  "id, owner_handle, body, deadline_kind, due_at, proof_requirement, status, do_points, no_points, do_count, no_count, version, created_at, reviewed_at, published_at";
+
 export const createSupabaseDeclarationsTransport = (
   client: SupabaseClient<Database>,
 ): DeclarationsTransport => ({
@@ -86,11 +90,22 @@ export const createSupabaseDeclarationsTransport = (
     async getById(args) {
       const { data, error } = await client
         .from("declaration_cards")
-        .select(
-          "id, owner_handle, body, deadline_kind, due_at, proof_requirement, status, do_points, no_points, do_count, no_count, version, created_at, reviewed_at, published_at",
-        )
+        .select(declarationCardColumns)
         .eq("id", args.declarationId)
         .maybeSingle();
+
+      return {
+        data,
+        error: toTransportError(error),
+      };
+    },
+    async listFloor(args) {
+      const { data, error } = await client
+        .from("declaration_cards")
+        .select(declarationCardColumns)
+        .in("status", ["open", "evidence_submitted"])
+        .order("due_at", { ascending: true })
+        .limit(args.limit);
 
       return {
         data,

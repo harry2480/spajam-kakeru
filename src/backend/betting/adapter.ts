@@ -26,7 +26,19 @@ const unwrapPlaceBetResponse = (
   };
 };
 
+const myBetListSchema = myBetSchema.array();
+
 export const createBettingAdapter = (transport: BettingTransport) => ({
+  async listMyBets(): Promise<BettingResult<readonly MyBet[]>> {
+    const myBetsResult = await transport.bets.listAllMine();
+
+    if (myBetsResult.error !== null) {
+      return transportFailure("list_my_bets", myBetsResult.error.message);
+    }
+
+    return parsePayload("list_my_bets", myBetsResult.data ?? [], myBetListSchema);
+  },
+
   async getMyBet(input: { readonly declarationId: string }): Promise<BettingResult<MyBet | null>> {
     const myBetResult = await transport.bets.listMine({
       declarationId: input.declarationId,

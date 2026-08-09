@@ -20,6 +20,9 @@ export type JournalsTransport = {
     readonly listByDeclaration: (args: {
       readonly declarationId: string;
     }) => Promise<JournalsTransportResult>;
+    readonly listByDeclarations: (args: {
+      readonly declarationIds: readonly string[];
+    }) => Promise<JournalsTransportResult>;
   };
   readonly mutations: {
     readonly post: (args: {
@@ -70,6 +73,9 @@ export const createSupabaseJournalsClient = (
     },
   });
 
+export const declarationJournalColumns =
+  "id, declaration_id, owner_handle, body, created_at, journal_date_jst, declaration_status, version, cheer_count, doubt_count, free_count, trust_count, caller_reaction";
+
 export const createSupabaseJournalsTransport = (
   client: SupabaseClient<Database>,
 ): JournalsTransport => ({
@@ -77,10 +83,20 @@ export const createSupabaseJournalsTransport = (
     async listByDeclaration(args) {
       const { data, error } = await client
         .from("declaration_journals")
-        .select(
-          "id, declaration_id, owner_handle, body, created_at, journal_date_jst, declaration_status, version, cheer_count, doubt_count, free_count, trust_count, caller_reaction",
-        )
+        .select(declarationJournalColumns)
         .eq("declaration_id", args.declarationId)
+        .order("created_at", { ascending: false });
+      return { data, error: toTransportError(error) };
+    },
+    async listByDeclarations(args) {
+      if (args.declarationIds.length === 0) {
+        return { data: [], error: null };
+      }
+
+      const { data, error } = await client
+        .from("declaration_journals")
+        .select(declarationJournalColumns)
+        .in("declaration_id", args.declarationIds)
         .order("created_at", { ascending: false });
       return { data, error: toTransportError(error) };
     },

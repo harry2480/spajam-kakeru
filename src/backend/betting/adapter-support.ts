@@ -1,6 +1,6 @@
 import type { MyBet, PlaceBetResponse } from "./contracts.ts";
 
-export type BettingFunctionName = "get_my_bet" | "place_bet";
+export type BettingFunctionName = "get_my_bet" | "list_my_bets" | "place_bet";
 
 type PlaceBetStableCode = Extract<PlaceBetResponse, { readonly ok: false }>["code"];
 

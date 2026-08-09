@@ -2,6 +2,7 @@ import type { PublishDeclarationResponse, ReviewDeclarationResponse } from "./co
 
 export type DeclarationsFunctionName =
   | "get_declaration_card"
+  | "list_floor_declaration_cards"
   | "publish_declaration"
   | "review_declaration";
 

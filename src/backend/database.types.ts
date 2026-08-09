@@ -401,6 +401,27 @@ export type Database = {
       };
     };
     Views: {
+      // 20260809002700_todo8_rankings.sql の 2 view。
+      // pnpm backend:types は稼働中の DB を要るため、次に再生成するまでは手で維持する。
+      bettor_rankings: {
+        Row: {
+          handle: string | null;
+          hit_bets: number | null;
+          hit_rate: number | null;
+          settled_bets: number | null;
+        };
+        Relationships: [];
+      };
+      owner_rankings: {
+        Row: {
+          achieved_declarations: number | null;
+          achievement_rate: number | null;
+          current_streak: number | null;
+          handle: string | null;
+          settled_declarations: number | null;
+        };
+        Relationships: [];
+      };
       declaration_cards: {
         Row: {
           body: string | null;
