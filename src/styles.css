@@ -4714,6 +4714,7 @@ select option {
 }
 .after__halo {
   position: absolute;
+  z-index: 2;
   inset: 0;
   pointer-events: none;
   opacity: calc(0.35 + var(--decor) * 0.65);
@@ -4739,8 +4740,16 @@ select option {
       transparent
     );
   filter: blur(3px);
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0 72%,
+    rgba(0, 0, 0, 0.88) 82%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(to bottom, #000 0 72%, rgba(0, 0, 0, 0.88) 82%, transparent 100%);
 }
 .after__table {
+  z-index: 1;
   left: -20%;
   right: -20%;
   top: 148px;
@@ -4816,7 +4825,7 @@ select option {
   color: rgba(201, 162, 39, 0.34);
 }
 .after__chair {
-  z-index: 2;
+  z-index: 3;
   top: 353px;
   width: 132px;
   height: 160px;
