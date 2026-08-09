@@ -1144,7 +1144,12 @@ export const App = () => {
   };
 
   const runPostJournal = async (body: string) => {
-    if (!isLive || myEntry === null) return;
+    if (!isLive) return;
+
+    if (myEntry === null) {
+      setActionError("賭場に出ている自分の宣言がありません。先に宣言してください。");
+      return;
+    }
 
     setBusy(true);
     const result = await session.actions.postJournal({ body, declarationId: myEntry.card.id });
@@ -1163,9 +1168,19 @@ export const App = () => {
   };
 
   const runJudge = async () => {
-    if (!isLive || myEntry === null || evidenceFile === null) {
+    if (!isLive) {
       setOutcome("win");
       go("result");
+      return;
+    }
+
+    if (myEntry === null) {
+      setActionError("賭場に出ている自分の宣言がありません。先に宣言してください。");
+      return;
+    }
+
+    if (evidenceFile === null) {
+      setActionError("先に証拠の画像を選んでください。");
       return;
     }
 
