@@ -426,21 +426,11 @@ const NewHome = ({
         <span className="after__rail">
           <i />
         </span>
-        <span className="after__tray">
-          <i />
-          <i />
-          <i />
-        </span>
         <i className="after__chip" />
         <b>CANBLE</b>
       </div>
       <div className="after__chair" aria-hidden="true" />
       <div className="after__content">
-        <h1>
-          席は、
-          <br />
-          まだ空いている。
-        </h1>
         {stats}
         {actions}
       </div>
@@ -592,7 +582,7 @@ const CheckView = ({ text, go }: { text: string; go: (view: ViewName) => void })
       data-view="check"
     >
       <div className="check__stamp" aria-hidden="true">
-        {rejected ? "却下" : "受理"}
+        {rejected ? "却下" : "ACCEPTED"}
       </div>
       <svg className="blob blob--check" viewBox="0 0 100 100" aria-hidden="true">
         <use href="#chip" />
@@ -704,12 +694,6 @@ const TableBackground = () => (
       </div>
       <div className="table__rail table__rail--bottom">
         <span className="table__rail-inlay" />
-        <i />
-      </div>
-      <div className="table__dealer-tray">
-        <i />
-        <i />
-        <i />
         <i />
       </div>
     </div>
@@ -855,6 +839,7 @@ const FloorView = ({
   openThread: (index: number) => void;
 }) => (
   <section className="view view--floor is-on" data-skin="card" data-density={density}>
+    <div className="floor__spotlight" aria-hidden="true" />
     <div className="floor__head">
       <div>
         <h2 className="h-3">賭場</h2>
