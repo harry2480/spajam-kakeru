@@ -6,6 +6,9 @@ describe("createBettingAdapter", () => {
   it("maps malformed place_bet payloads to a typed parser error", async () => {
     const adapter = createBettingAdapter({
       bets: {
+        async listAllMine() {
+          throw new Error("listAllMine is not part of this test");
+        },
         async listMine() {
           throw new Error("listMine is not part of this test");
         },
@@ -42,6 +45,9 @@ describe("createBettingAdapter", () => {
   it("surfaces stable betting codes without losing function context", async () => {
     const adapter = createBettingAdapter({
       bets: {
+        async listAllMine() {
+          throw new Error("listAllMine is not part of this test");
+        },
         async listMine() {
           return {
             data: {
@@ -84,6 +90,9 @@ describe("createBettingAdapter", () => {
     });
     const invalidSideResult = await createBettingAdapter({
       bets: {
+        async listAllMine() {
+          throw new Error("listAllMine is not part of this test");
+        },
         async listMine() {
           return {
             data: null,

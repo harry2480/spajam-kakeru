@@ -6,6 +6,9 @@ describe("createDeclarationsAdapter", () => {
   it("maps malformed review payloads to a typed parser error", async () => {
     const adapter = createDeclarationsAdapter({
       cards: {
+        async listFloor() {
+          throw new Error("listFloor is not part of this test");
+        },
         async getById() {
           throw new Error("getById is not part of this test");
         },
@@ -44,6 +47,9 @@ describe("createDeclarationsAdapter", () => {
   it("surfaces stable declaration lifecycle codes without losing function context", async () => {
     const adapter = createDeclarationsAdapter({
       cards: {
+        async listFloor() {
+          throw new Error("listFloor is not part of this test");
+        },
         async getById() {
           return {
             data: null,

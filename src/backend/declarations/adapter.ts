@@ -44,7 +44,25 @@ const unwrapReviewResponse = (
   };
 };
 
+const declarationCardListSchema = declarationCardSchema.array();
+
 export const createDeclarationsAdapter = (transport: DeclarationsTransport) => ({
+  async listFloorDeclarationCards(input: {
+    readonly limit: number;
+  }): Promise<DeclarationsResult<readonly DeclarationCard[]>> {
+    const listResult = await transport.cards.listFloor({ limit: input.limit });
+
+    if (listResult.error !== null) {
+      return transportFailure("list_floor_declaration_cards", listResult.error.message);
+    }
+
+    return parsePayload(
+      "list_floor_declaration_cards",
+      listResult.data ?? [],
+      declarationCardListSchema,
+    );
+  },
+
   async getDeclarationCard(input: {
     readonly declarationId: string;
   }): Promise<DeclarationsResult<DeclarationCard>> {

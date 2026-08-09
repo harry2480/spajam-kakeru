@@ -29,6 +29,22 @@ export const createJournalsAdapter = (transport: JournalsTransport) => ({
     return parsePayload("list_declaration_journals", listResult.data, declarationJournalListSchema);
   },
 
+  async listJournalsByDeclarations(input: {
+    readonly declarationIds: readonly string[];
+  }): Promise<JournalsResult<readonly DeclarationJournal[]>> {
+    const listResult = await transport.journals.listByDeclarations(input);
+
+    if (listResult.error !== null) {
+      return transportFailure("list_journals_by_declarations", listResult.error.message);
+    }
+
+    return parsePayload(
+      "list_journals_by_declarations",
+      listResult.data ?? [],
+      declarationJournalListSchema,
+    );
+  },
+
   async postJournal(input: {
     readonly body: string;
     readonly declarationId: string;

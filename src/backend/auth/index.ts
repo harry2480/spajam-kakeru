@@ -8,6 +8,7 @@ export {
   type AuthConfigurationError,
   type AuthResult,
   type AuthSessionSnapshot,
+  type EnvironmentSource,
   readAuthConfiguration,
 } from "./contracts.ts";
 export {

@@ -2,6 +2,7 @@ import type { PostJournalResponse, ReactToJournalResponse } from "./contracts.ts
 
 export type JournalsFunctionName =
   | "list_declaration_journals"
+  | "list_journals_by_declarations"
   | "post_journal"
   | "react_to_journal";
 
